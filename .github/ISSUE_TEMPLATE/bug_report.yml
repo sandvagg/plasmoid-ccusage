@@ -1,0 +1,76 @@
+name: Bug report
+description: Report a problem with the widget
+title: "[bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please check the journal for widget errors before submitting.
+
+  - type: input
+    id: plasma
+    attributes:
+      label: Plasma version
+      description: Output of `plasmashell --version`
+      placeholder: plasmashell 6.3.6
+    validations:
+      required: true
+
+  - type: input
+    id: ccusage
+    attributes:
+      label: ccusage version
+      description: Output of `ccusage --version`
+      placeholder: ccusage 20.0.51
+    validations:
+      required: true
+
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution
+      placeholder: Debian 13, Fedora 42, Arch Linux…
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add the widget to the panel
+        2. Switch to Week
+        3. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Journal output
+      description: Output of `journalctl --user -u plasma-plasmashell.service --since "10 minutes ago" | grep -i ccusage`
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Sensitive data
+      options:
+        - label: I removed tokens, personal logs and local data from this report.
+          required: true

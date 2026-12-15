@@ -10,7 +10,8 @@
 set -euo pipefail
 
 readonly PLUGIN_ID="local.ccusage.daily"
-readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 
 run_tests=0
 skip_ccusage=0

@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an improvement for the widget
+title: "[feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The widget is a thin frontend for ccusage. If a feature needs data that
+        ccusage does not expose, say so in the request.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: Describe the use case, not only the proposed UI.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+
+  - type: input
+    id: ccusage
+    attributes:
+      label: ccusage version
+      description: Output of `ccusage --version`
+      placeholder: ccusage 20.0.51
+    validations:
+      required: false

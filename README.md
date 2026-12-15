@@ -1,40 +1,77 @@
 # ccusage Daily Tokens — Plasma 6 widget
 
-A panel widget that shows today's token usage reported by the local
-[`ccusage`](https://ccusage.com) CLI. It works offline: the command runs with
-`-O` and reads only local logs.
+[![CI](https://github.com/sandvagg/plasmoid-ccusage/actions/workflows/ci.yml/badge.svg)](https://github.com/sandvagg/plasmoid-ccusage/actions/workflows/ci.yml)
+[![Security](https://github.com/sandvagg/plasmoid-ccusage/actions/workflows/security.yml/badge.svg)](https://github.com/sandvagg/plasmoid-ccusage/actions/workflows/security.yml)
+[![Latest release](https://img.shields.io/github/v/release/sandvagg/plasmoid-ccusage)](https://github.com/sandvagg/plasmoid-ccusage/releases)
+[![License](https://img.shields.io/github/license/sandvagg/plasmoid-ccusage)](LICENSE)
 
-```
-Tokens: 34.6M        ← compact panel representation
-```
+A small Plasma 6 panel widget that shows token usage reported by the local
+[`ccusage`](https://ccusage.com) CLI. It is a thin, offline frontend: ccusage
+does the parsing and pricing, the widget only displays the numbers.
 
-Clicking opens a popup with Input / Output / Cache read / Cache write / Cost
-and bars showing the share of each model for today. For Week and Month the
-popup also shows a per-day timeline, switchable between tokens and cost.
+| Day | Week | Month |
+| --- | --- | --- |
+| <img src="docs/screenshots/day.png" width="300" alt="Day view"> | <img src="docs/screenshots/week.png" width="300" alt="Week view with a per-day timeline"> | <img src="docs/screenshots/month.png" width="300" alt="Month view with a per-day timeline"> |
+
+## Features
+
+- Day, Week and Month reporting periods. Periods are calendar based: today, the
+  current week starting on Monday, the current calendar month.
+- The panel shows total tokens; the popup adds Input / Output / Cache read /
+  Cache write / Cost and the share of each model.
+- For Week and Month the popup plots a per-day timeline, switchable between
+  tokens and cost. Missing days are zero-filled and future days are dimmed.
+- Works offline: ccusage runs with `-O` and the widget makes no network requests.
+- Configurable refresh interval (30 seconds by default). Opening the popup,
+  clicking the widget and the refresh button fetch immediately.
+- A missing or too-old ccusage is reported in the popup, and a failed refresh
+  keeps the last good numbers marked as stale.
 
 ## Requirements
 
 - KDE Plasma 6 (tested on 6.3.6);
-- `ccusage` 20.0.0 or newer in `PATH` (tested with 20.0.51; on this machine
-  `~/.local/bin/ccusage`);
+- `ccusage` 20.0.0 or newer in `PATH` (tested with 20.0.51);
 - Node.js 24 — only to run the tests.
+
+The widget does not install ccusage. Install it with `npm install -g ccusage`
+or follow the [ccusage documentation](https://ccusage.com), then check:
+
+```bash
+ccusage --version
+```
 
 ## Installation
 
+### From a release
+
+Download `plasmoid-ccusage-0.5.0.tar.gz` from the
+[releases page](https://github.com/sandvagg/plasmoid-ccusage/releases), then:
+
 ```bash
-./install.sh --test        # checks, tests and installation
+tar -xzf plasmoid-ccusage-0.5.0.tar.gz
+cd plasmoid-ccusage-0.5.0
+
+sha256sum -c checksums.sha256
+./install.sh --test
 ```
+
+### From source
+
+```bash
+git clone https://github.com/sandvagg/plasmoid-ccusage.git
+cd plasmoid-ccusage
+./install.sh --test --restart
+```
+
+`install.sh` picks installation or update on its own, checks the Plasma and
+ccusage versions, and can restart `plasmashell` with `--restart`.
 
 Manually:
 
 ```bash
-kpackagetool6 -t Plasma/Applet -i .
-```
-
-Updating after edits:
-
-```bash
-kpackagetool6 -t Plasma/Applet -u .
+kpackagetool6 -t Plasma/Applet -i .        # first install
+kpackagetool6 -t Plasma/Applet -u .        # update
+systemctl --user restart plasma-plasmashell.service
 ```
 
 Adding to the panel: right-click the panel → "Add Widgets…" →
@@ -50,19 +87,12 @@ kpackagetool6 -t Plasma/Applet -r local.ccusage.daily
 
 Right-click the widget → "Configure Widget…" → refresh interval (30 seconds by
 default) and reporting period. The period can also be switched from the popup:
-Day, Week or Month. The widget also refreshes on click and when the popup opens.
+Day, Week or Month.
 
-Periods are calendar based: Day is today, Week is the current week starting on
-Monday, Month is the current calendar month. Each mode maps to a single ccusage
-command (`daily`, `weekly`, `monthly` with `--last 1`), so switching costs one
-process launch.
-
-For Week and Month the popup plots one bar per calendar day, including days
-without usage (they are zero) and days still ahead (they are dimmed). The
-timeline uses `ccusage daily --last 7` or `--last 31` and is fetched only when
-the popup opens, so the panel timer stays cheap. Bar height always comes from
-`totalTokens` (or `totalCost` in the cost mode), the same authoritative field as
-the big number.
+Each period maps to one ccusage command (`daily`, `weekly` or `monthly` with
+`--last 1`), so switching costs one process launch. The Week and Month timeline
+uses `ccusage daily --last 7` or `--last 31` and is fetched only when the popup
+opens, so the panel timer stays cheap.
 
 At startup the widget runs `ccusage --version`. A missing or unrunnable command
 is reported in the popup and the tooltip; a version older than 20.0.0 produces a
@@ -70,43 +100,64 @@ warning but is still used. If a later refresh fails, the last successful report
 stays on screen, the panel number is dimmed, and the popup says when the data
 was last updated.
 
+## Privacy
+
+The widget is local-only:
+
+- it runs the installed `ccusage` binary and reads its JSON output;
+- it does not read the underlying tool logs, databases or configuration files itself;
+- it does not make network requests, and `-O` keeps ccusage offline;
+- it has no telemetry, analytics, accounts or crash reporting;
+- the only network-capable component is ccusage itself, which the widget does
+  not configure.
+
+The startup version check is a local `ccusage --version` call.
+
+## How it works
+
+`main.qml` launches ccusage through `Plasma5Support.DataSource` with
+`engine: "executable"` and parses the JSON in `contents/ui/ccusage.js`. The
+widget deliberately does not duplicate ccusage's log parsing, deduplication or
+pricing: ccusage stays the source of truth, and the widget stays small.
+
 ## Tests
 
 ```bash
 node --test tests/*.test.mjs
 ```
 
-Covered is the pure logic in `contents/ui/ccusage.js`: report parsing, picking
-today's daily row, number formatting, model shares, building the zero-filled day
-series for the timeline, and version parsing/comparison.
-`tests/live.test.mjs` additionally checks the real ccusage output and version,
-and is skipped when the CLI is absent. The QML layer is verified by hand in
-Plasma.
+Covered is the pure logic in `contents/ui/ccusage.js`: report parsing, row
+selection, number formatting, model shares, the zero-filled day series for the
+timeline, and version parsing/comparison. `tests/live.test.mjs` checks the real
+ccusage output and version and is skipped when the CLI is absent. The QML layer
+is verified by hand in Plasma.
 
-
-
-
-
-
-
+CI also runs ShellCheck, zizmor (GitHub Actions audit), Gitleaks (secret scan)
+and package checks (checksums, manifest fields, shell and Python syntax,
+English-only sources).
 
 ## Layout
 
 ```
-metadata.json                    KPlugin manifest for Plasma/Applet
-CHANGELOG.md                     release notes
-GLOSSARY.md                      project domain glossary
-contents/config/main.xml         refresh interval (KConfigXT)
-contents/ui/main.qml             PlasmoidItem: timer, click, ccusage launch
-contents/ui/CompactRepresentation.qml   text for the panel
-contents/ui/FullRepresentation.qml      popup with details and chart
-contents/ui/configGeneral.qml    configuration page
-contents/ui/ccusage.js           pure logic with no QML dependencies
-tests/ccusage.test.mjs           logic tests on node:test
+metadata.json                     KPlugin manifest for Plasma/Applet
+CHANGELOG.md                      release notes
+LICENSE                           MIT
+contents/config/main.xml          refresh interval and period (KConfigXT)
+contents/ui/main.qml              timer, click, ccusage launch, version check
+contents/ui/CompactRepresentation.qml   text in the panel
+contents/ui/FullRepresentation.qml      popup, model bars and timeline
+contents/ui/configGeneral.qml     configuration page
+contents/ui/ccusage.js            pure parsing, series and formatting logic
+tests/ccusage.test.mjs            logic tests on node:test
+tests/live.test.mjs               live contract tests (skipped without ccusage)
+extras/ccusage-live               optional terminal live mode for ccusage
+install.sh                        installation and update
+checksums.sha256                  checksums of the package files
+docs/screenshots/                 demo screenshots
+.github/workflows/ci.yml          tests and package checks
+.github/workflows/security.yml    ShellCheck, zizmor and Gitleaks
 ```
 
-The command is launched through `Plasma5Support.DataSource` with
-`engine: "executable"` — the standard QML way to start a process (it uses
-QProcess internally). The timer and the click handler call
-`connectSource("ccusage daily --json --last 1 -O")`; the popup timeline uses a
-second data source with `ccusage daily --json --last 7` or `--last 31`.
+## License
+
+MIT — see [LICENSE](LICENSE).

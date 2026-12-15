@@ -1,0 +1,6 @@
+# Gitleaks configuration.
+#
+# Use the default rule set. There are no project-specific allowlists.
+
+[extend]
+useDefault = true

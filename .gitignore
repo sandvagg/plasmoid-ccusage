@@ -1,14 +1,6 @@
 # Build artifacts: the package is produced by install.sh / kpackagetool6
 dist/
 
-
-
-
-
-
-__pycache__/
-*.pyc
-
 # Backup files and editor leftovers
 *.bak
 *.bak-*

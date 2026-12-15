@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-15
+
+### Added
+
+- Public project documentation: `SECURITY.md`, `CONTRIBUTING.md`, issue and
+  pull request templates, and demo screenshots generated from mock data.
+- Security CI: ShellCheck, zizmor for GitHub Actions and Gitleaks for secret
+  scanning. GitHub Actions are pinned by commit SHA.
+- Dependabot updates for GitHub Actions.
+
+### Changed
+
+- README rewritten for users: features, release installation, configuration,
+  privacy and architecture.
+- Development-only files are no longer part of the repository.
+
+No widget behaviour changed in this release.
+
 ## [0.4.0] - 2026-12-15
 
 ### Changed
@@ -57,6 +75,7 @@ All notable changes to this project are documented here. The format follows
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.5.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.1.0...v0.2.0
