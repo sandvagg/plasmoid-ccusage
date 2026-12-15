@@ -14,7 +14,6 @@ PlasmoidItem {
 
     readonly property int refreshInterval: Math.max(1, Number(Plasmoid.configuration.refreshInterval) || 5)
     readonly property string period: Ccusage.normalizePeriod(String(Plasmoid.configuration.period || "day"))
-    readonly property string command: Ccusage.commandForPeriod(root.period)
 
     property var report: Ccusage.parseReport('{"daily":[]}', root.period, Qt.formatDate(new Date(), "yyyy-MM-dd"))
     property date lastUpdated: new Date(0)
@@ -61,8 +60,9 @@ PlasmoidItem {
         period: root.period
         onRefreshRequested: root.refresh()
         onPeriodSelected: function (selected) {
+            // onPeriodChanged triggers the refresh once the new value reaches
+            // the period binding; refreshing here would run the old command.
             Plasmoid.configuration.period = selected;
-            root.refresh();
         }
     }
 
@@ -71,20 +71,26 @@ PlasmoidItem {
         ? Ccusage.formatTokens(root.report.totalTokens) + " tokens"
         : (root.report.error || "No data")
 
-    onPeriodChanged: refresh()
+    onPeriodChanged: function () {
+        root.refresh();
+    }
 
     function refresh() {
         if (root.busy) {
             return;
         }
+        // The command is derived from the same value that the response will be
+        // parsed with, so a late period change cannot mix a weekly request with
+        // a daily response.
+        var mode = root.period;
+        root.requestedPeriod = mode;
         root.busy = true;
-        root.requestedPeriod = root.period;
-        executable.connectSource(root.command);
+        executable.connectSource(Ccusage.commandForPeriod(mode));
     }
 
-    onExpandedChanged: {
-        if (expanded) {
-            refresh();
+    onExpandedChanged: function () {
+        if (root.expanded) {
+            root.refresh();
         }
     }
 
