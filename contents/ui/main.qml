@@ -13,11 +13,15 @@ PlasmoidItem {
     id: root
 
     readonly property int refreshInterval: Math.max(1, Number(Plasmoid.configuration.refreshInterval) || 5)
-    readonly property string command: "ccusage daily --json --last 1 -O"
+    readonly property string period: Ccusage.normalizePeriod(String(Plasmoid.configuration.period || "day"))
+    readonly property string command: Ccusage.commandForPeriod(root.period)
 
-    property var report: Ccusage.parseReport('{"daily":[]}', Qt.formatDate(new Date(), "yyyy-MM-dd"))
+    property var report: Ccusage.parseReport('{"daily":[]}', root.period, Qt.formatDate(new Date(), "yyyy-MM-dd"))
     property date lastUpdated: new Date(0)
     property bool busy: false
+    // Period of the request in flight, so a response is parsed with the same
+    // mode it was requested for.
+    property string requestedPeriod: "day"
 
     preferredRepresentation: compactRepresentation
 
@@ -54,19 +58,27 @@ PlasmoidItem {
     fullRepresentation: FullRepresentation {
         report: root.report
         lastUpdated: root.lastUpdated
+        period: root.period
         onRefreshRequested: root.refresh()
+        onPeriodSelected: function (selected) {
+            Plasmoid.configuration.period = selected;
+            root.refresh();
+        }
     }
 
-    toolTipMainText: "Tokens today"
+    toolTipMainText: "Tokens " + Ccusage.periodLabel(root.period)
     toolTipSubText: root.report.ok
         ? Ccusage.formatTokens(root.report.totalTokens) + " tokens"
         : (root.report.error || "No data")
+
+    onPeriodChanged: refresh()
 
     function refresh() {
         if (root.busy) {
             return;
         }
         root.busy = true;
+        root.requestedPeriod = root.period;
         executable.connectSource(root.command);
     }
 
@@ -96,7 +108,7 @@ PlasmoidItem {
             var stdout = String(data["stdout"] || "");
             var stderr = String(data["stderr"] || "");
             var exitCode = Number(data["exit code"]);
-            var parsed = Ccusage.parseReport(stdout, Qt.formatDate(new Date(), "yyyy-MM-dd"));
+            var parsed = Ccusage.parseReport(stdout, root.requestedPeriod, Qt.formatDate(new Date(), "yyyy-MM-dd"));
 
             if (!parsed.ok) {
                 parsed.error = stderr.trim() || parsed.error || ("ccusage exited with code " + exitCode);
@@ -104,6 +116,12 @@ PlasmoidItem {
 
             root.report = parsed;
             root.lastUpdated = new Date();
+
+            // The period changed while the command was running: fetch again so
+            // the popup never shows data for the previous period.
+            if (root.requestedPeriod !== root.period) {
+                root.refresh();
+            }
         }
     }
 }

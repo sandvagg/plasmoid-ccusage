@@ -13,8 +13,10 @@ Item {
 
     property var report: null
     property date lastUpdated: new Date(0)
+    property string period: "day"
 
     signal refreshRequested()
+    signal periodSelected(string period)
 
     readonly property var shares: Ccusage.modelShares(report)
 
@@ -42,7 +44,7 @@ Item {
 
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
-                text: "Tokens today"
+                text: "Tokens " + Ccusage.periodLabel(page.period)
                 font.bold: true
             }
 
@@ -54,8 +56,38 @@ Item {
             }
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents3.Button {
+                Layout.fillWidth: true
+                text: "Day"
+                checkable: true
+                checked: page.period === "day"
+                onClicked: page.periodSelected("day")
+            }
+            PlasmaComponents3.Button {
+                Layout.fillWidth: true
+                text: "Week"
+                checkable: true
+                checked: page.period === "week"
+                onClicked: page.periodSelected("week")
+            }
+            PlasmaComponents3.Button {
+                Layout.fillWidth: true
+                text: "Month"
+                checkable: true
+                checked: page.period === "month"
+                onClicked: page.periodSelected("month")
+            }
+        }
+
         PlasmaComponents3.Label {
-            text: page.report && page.report.date ? page.report.date : ""
+            text: page.report && page.report.period
+                ? page.report.period
+                : (page.report && page.report.date ? page.report.date : "")
             opacity: 0.7
             font: Kirigami.Theme.smallFont
         }

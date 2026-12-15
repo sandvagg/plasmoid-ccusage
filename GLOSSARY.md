@@ -19,6 +19,16 @@ _Avoid_: entry, report line
 The daily row whose `period` matches the current local date. If there is no
 such row, usage for today is zero.
 
+**Period**:
+The reporting window selected in the widget: `day` (today), `week` (the current
+calendar week starting on Monday) or `month` (the current calendar month).
+_Avoid_: range, interval (the refresh interval is a different setting)
+
+**Period report**:
+The ccusage report for the selected period: `daily`, `weekly` or `monthly`. All
+three share one row shape, so a single parser handles them; only the section key
+differs (`daily`, `weekly`, `monthly`).
+
 **Model**:
 An LLM name from `modelBreakdowns` of a daily row.
 _Avoid_: engine, tool

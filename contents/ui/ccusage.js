@@ -4,11 +4,45 @@
     tests/.
 */
 
+var PERIODS = ["day", "week", "month"];
+
+var SECTIONS = {
+    day: "daily",
+    week: "weekly",
+    month: "monthly",
+};
+
+var COMMANDS = {
+    day: "ccusage daily --json --last 1 -O",
+    week: "ccusage weekly --json --last 1 -O",
+    month: "ccusage monthly --json --last 1 -O",
+};
+
+var LABELS = {
+    day: "today",
+    week: "this week",
+    month: "this month",
+};
+
+function normalizePeriod(period) {
+    return period === "week" || period === "month" ? period : "day";
+}
+
+function commandForPeriod(period) {
+    return COMMANDS[normalizePeriod(period)];
+}
+
+function periodLabel(period) {
+    return LABELS[normalizePeriod(period)];
+}
+
 function emptyReport(date, error) {
     return {
         ok: error === null || error === undefined,
         error: error || null,
         date: date,
+        period: "",
+        mode: "day",
         totalTokens: 0,
         inputTokens: 0,
         outputTokens: 0,
@@ -32,7 +66,41 @@ function modelTokens(model) {
     );
 }
 
-function parseReport(jsonText, todayIso) {
+function rowsFor(payload, mode) {
+    var section = SECTIONS[mode];
+    return payload && Array.isArray(payload[section]) ? payload[section] : [];
+}
+
+function rowForPeriod(rows, mode, todayIso) {
+    if (rows.length === 0) {
+        return null;
+    }
+    if (mode !== "day") {
+        // weekly and monthly reports carry one row per calendar period; the
+        // latest one is the current week or month.
+        return rows[rows.length - 1];
+    }
+
+    var row = null;
+    var fallback = null;
+    for (var i = 0; i < rows.length; i++) {
+        if (!rows[i] || rows[i].period !== todayIso) {
+            continue;
+        }
+        if (!fallback) {
+            fallback = rows[i];
+        }
+        if (rows[i].agent === "all") {
+            row = rows[i];
+            break;
+        }
+    }
+    return row || fallback;
+}
+
+function parseReport(jsonText, period, todayIso) {
+    var mode = normalizePeriod(period);
+
     if (typeof jsonText !== "string" || jsonText.trim() === "") {
         return emptyReport(todayIso, "ccusage returned no data");
     }
@@ -44,30 +112,16 @@ function parseReport(jsonText, todayIso) {
         return emptyReport(todayIso, "invalid JSON from ccusage");
     }
 
-    var daily = payload && Array.isArray(payload.daily) ? payload.daily : [];
-    var row = null;
-    var fallback = null;
-    for (var i = 0; i < daily.length; i++) {
-        if (!daily[i] || daily[i].period !== todayIso) {
-            continue;
-        }
-        if (!fallback) {
-            fallback = daily[i];
-        }
-        if (daily[i].agent === "all") {
-            row = daily[i];
-            break;
-        }
-    }
+    var row = rowForPeriod(rowsFor(payload, mode), mode, todayIso);
     if (!row) {
-        row = fallback;
-    }
-
-    if (!row) {
-        return emptyReport(todayIso, null);
+        var empty = emptyReport(todayIso, null);
+        empty.mode = mode;
+        return empty;
     }
 
     var report = emptyReport(todayIso, null);
+    report.mode = mode;
+    report.period = row.period ? String(row.period) : "";
     report.totalTokens = numberOf(row.totalTokens);
     report.inputTokens = numberOf(row.inputTokens);
     report.outputTokens = numberOf(row.outputTokens);
@@ -136,8 +190,12 @@ function modelShares(report) {
 
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+        PERIODS: PERIODS,
         parseReport: parseReport,
         formatTokens: formatTokens,
         modelShares: modelShares,
+        commandForPeriod: commandForPeriod,
+        periodLabel: periodLabel,
+        normalizePeriod: normalizePeriod,
     };
 }

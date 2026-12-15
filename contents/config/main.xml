@@ -12,5 +12,9 @@
       <min>1</min>
       <max>3600</max>
     </entry>
+    <entry name="period" type="String">
+      <label>Reporting period: day, week or month</label>
+      <default>day</default>
+    </entry>
   </group>
 </kcfg>

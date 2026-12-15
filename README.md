@@ -46,9 +46,14 @@ kpackagetool6 -t Plasma/Applet -r local.ccusage.daily
 
 ## Configuration
 
-Right-click the widget → "Configure Widget…" → refresh interval
-(5 seconds by default). The widget also refreshes on click and when the popup
-opens.
+Right-click the widget → "Configure Widget…" → refresh interval (5 seconds by
+default) and reporting period. The period can also be switched from the popup:
+Day, Week or Month. The widget also refreshes on click and when the popup opens.
+
+Periods are calendar based: Day is today, Week is the current week starting on
+Monday, Month is the current calendar month. Each mode maps to a single ccusage
+command (`daily`, `weekly`, `monthly` with `--last 1`), so switching costs one
+process launch.
 
 ## Tests
 
