@@ -9,7 +9,8 @@ Tokens: 34.6M        ← compact panel representation
 ```
 
 Clicking opens a popup with Input / Output / Cache read / Cache write / Cost
-and bars showing the share of each model for today.
+and bars showing the share of each model for today. For Week and Month the
+popup also shows a per-day timeline, switchable between tokens and cost.
 
 ## Requirements
 
@@ -55,6 +56,13 @@ Monday, Month is the current calendar month. Each mode maps to a single ccusage
 command (`daily`, `weekly`, `monthly` with `--last 1`), so switching costs one
 process launch.
 
+For Week and Month the popup plots one bar per calendar day, including days
+without usage (they are zero) and days still ahead (they are dimmed). The
+timeline uses `ccusage daily --last 7` or `--last 31` and is fetched only when
+the popup opens, so the panel timer stays cheap. Bar height always comes from
+`totalTokens` (or `totalCost` in the cost mode), the same authoritative field as
+the big number.
+
 ## Tests
 
 ```bash
@@ -62,8 +70,10 @@ node --test tests/*.test.mjs
 ```
 
 Covered is the pure logic in `contents/ui/ccusage.js`: report parsing, picking
-today's daily row, number formatting and model shares. The QML layer is
-verified by hand in Plasma.
+today's daily row, number formatting, model shares, and building the zero-filled
+day series for the timeline. `tests/live.test.mjs` additionally checks the real
+ccusage output and is skipped when the CLI is absent. The QML layer is verified
+by hand in Plasma.
 
 
 
@@ -89,5 +99,6 @@ tests/ccusage.test.mjs           logic tests on node:test
 
 The command is launched through `Plasma5Support.DataSource` with
 `engine: "executable"` — the standard QML way to start a process (it uses
-QProcess internally). Both the timer and the click handler call
-`connectSource("ccusage daily --json --last 1 -O")`.
+QProcess internally). The timer and the click handler call
+`connectSource("ccusage daily --json --last 1 -O")`; the popup timeline uses a
+second data source with `ccusage daily --json --last 7` or `--last 31`.

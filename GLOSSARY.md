@@ -1,7 +1,7 @@
 # ccusage widget for Plasma
 
-Context: a Plasma panel widget that shows token usage for the current day as
-reported by the local `ccusage` CLI.
+Context: a Plasma panel widget that shows token usage for the selected calendar
+period as reported by the local `ccusage` CLI.
 
 ## Language
 
@@ -29,6 +29,20 @@ The ccusage report for the selected period: `daily`, `weekly` or `monthly`. All
 three share one row shape, so a single parser handles them; only the section key
 differs (`daily`, `weekly`, `monthly`).
 
+**Series**:
+The zero-filled list of calendar days in the selected period, one entry per day,
+built from the `daily` report. Days without usage are present with zero tokens
+and zero cost, and days after today are marked as future.
+_Avoid_: history, range
+
+**Timeline**:
+The bar chart in the popup that draws the series, one bar per day. Shown for
+Week and Month only: ccusage has no hourly breakdown, so Day has no timeline.
+
+**Measure**:
+What the timeline bars represent: `tokens` (from `totalTokens`) or `cost` (from
+`totalCost`). The toggle lives in the popup and is not persisted.
+
 **Model**:
 An LLM name from `modelBreakdowns` of a daily row.
 _Avoid_: engine, tool
@@ -51,7 +65,8 @@ is understated, and ccusage reports their list in `totals.unpricedModels`.
 The widget text in the panel, for example `Tokens: 4.2k`.
 
 **Full representation**:
-The popup with details for today and the model share chart.
+The popup with details for the selected period, the timeline for Week and Month,
+and the model share bars.
 
 **Refresh**:
 Running `ccusage` and replacing the displayed data; happens on a timer and on

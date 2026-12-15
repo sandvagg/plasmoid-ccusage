@@ -270,3 +270,142 @@ test("parseReport keeps totalTokens authoritative when components do not add up"
     assert.equal(result.totalTokens, 500);
     assert.equal(result.inputTokens + result.outputTokens, 20);
 });
+
+function seriesRow(period, totalTokens, totalCost = 0, agent = "all") {
+    return {
+        period,
+        agent,
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheCreationTokens: 0,
+        cacheReadTokens: 0,
+        totalTokens,
+        totalCost,
+        modelBreakdowns: [],
+    };
+}
+
+test("buildSeries fills the current week with zeroes for missing days", () => {
+    const rows = [
+        seriesRow("2026-11-01", 9999, 9.99),
+        seriesRow("2026-11-09", 100, 1),
+        seriesRow("2026-11-11", 50, 0.5),
+    ];
+
+    const series = ccusage.buildSeries(JSON.stringify({ daily: rows }), "week", "2026-11-09");
+
+    assert.equal(series.ok, true);
+    assert.equal(series.mode, "week");
+    assert.deepEqual(
+        series.points.map((point) => [point.date, point.tokens, point.cost]),
+        [
+            ["2026-11-09", 100, 1],
+            ["2026-11-10", 0, 0],
+            ["2026-11-11", 50, 0.5],
+            ["2026-11-12", 0, 0],
+            ["2026-11-13", 0, 0],
+            ["2026-11-14", 0, 0],
+            ["2026-11-15", 0, 0],
+        ],
+    );
+    assert.deepEqual(
+        series.points.map((point) => point.future),
+        [false, true, true, true, true, true, true],
+    );
+    assert.equal(series.maxTokens, 100);
+    assert.equal(series.maxCost, 1);
+    assert.equal(series.totalTokens, 150);
+    assert.equal(series.totalCost, 1.5);
+});
+
+test("buildSeries covers the whole current month and ignores other months", () => {
+    const rows = [
+        seriesRow("2026-10-31", 500, 5),
+        seriesRow("2026-11-01", 10, 0.1),
+        seriesRow("2026-11-09", 20, 0.2),
+        seriesRow("2026-12-01", 700, 7),
+    ];
+
+    const series = ccusage.buildSeries(JSON.stringify({ daily: rows }), "month", "2026-11-09");
+
+    assert.equal(series.points.length, 30);
+    assert.equal(series.points[0].date, "2026-11-01");
+    assert.equal(series.points[29].date, "2026-11-30");
+    assert.equal(series.points[0].tokens, 10);
+    assert.equal(series.points[8].tokens, 20);
+    assert.equal(series.points[9].tokens, 0);
+    assert.equal(series.points[9].future, true);
+    assert.equal(series.points[29].future, true);
+    assert.equal(series.maxTokens, 20);
+    assert.equal(series.totalTokens, 30);
+    assert.ok(Math.abs(series.totalCost - 0.3) < 1e-9);
+});
+
+test("buildSeries handles 31-day months and the year boundary", () => {
+    const december = ccusage.buildSeries(
+        JSON.stringify({ daily: [seriesRow("2026-12-31", 5, 0.5)] }),
+        "month",
+        "2026-12-31",
+    );
+    assert.equal(december.points.length, 31);
+    assert.equal(december.points[0].date, "2026-12-01");
+    assert.equal(december.points[30].date, "2026-12-31");
+    assert.equal(december.points[30].future, false);
+    assert.equal(december.points[30].tokens, 5);
+
+    const january = ccusage.buildSeries(JSON.stringify({ daily: [] }), "month", "2027-01-01");
+    assert.equal(january.points.length, 31);
+    assert.equal(january.points[0].date, "2027-01-01");
+    assert.equal(january.points[30].date, "2027-01-31");
+    assert.equal(january.points[0].future, false);
+    assert.equal(january.points[1].future, true);
+});
+
+test("buildSeries prefers the aggregated row and sums per-source rows otherwise", () => {
+    const rows = [
+        seriesRow("2026-11-09", 500, 5, "tool-b"),
+        seriesRow("2026-11-09", 1000, 10, "all"),
+        seriesRow("2026-11-10", 30, 0.3, "tool-b"),
+        seriesRow("2026-11-10", 20, 0.2, "other"),
+    ];
+
+    const series = ccusage.buildSeries(JSON.stringify({ daily: rows }), "week", "2026-11-09");
+
+    assert.equal(series.points[0].tokens, 1000);
+    assert.equal(series.points[0].cost, 10);
+    assert.equal(series.points[1].tokens, 50);
+    assert.equal(series.points[1].cost, 0.5);
+});
+
+test("buildSeries has no timeline for the day mode", () => {
+    const series = ccusage.buildSeries(JSON.stringify({ daily: [seriesRow(today, 10, 1)] }), "day", today);
+
+    assert.equal(series.ok, true);
+    assert.equal(series.mode, "day");
+    assert.deepEqual(series.points, []);
+    assert.equal(series.totalTokens, 0);
+});
+
+test("buildSeries reports bad input and tolerates a missing daily section", () => {
+    const broken = ccusage.buildSeries("{not json", "week", today);
+    assert.equal(broken.ok, false);
+    assert.equal(broken.error, "invalid JSON from ccusage");
+    assert.deepEqual(broken.points, []);
+
+    const blank = ccusage.buildSeries("", "month", today);
+    assert.equal(blank.ok, false);
+    assert.equal(blank.error, "ccusage returned no data");
+
+    const missing = ccusage.buildSeries("{}", "week", today);
+    assert.equal(missing.ok, true);
+    assert.equal(missing.points.length, 7);
+    assert.equal(missing.totalTokens, 0);
+    assert.equal(missing.maxTokens, 0);
+});
+
+test("seriesCommandForPeriod maps week and month to a daily report", () => {
+    assert.equal(ccusage.seriesCommandForPeriod("week"), "ccusage daily --json --last 7 -O");
+    assert.equal(ccusage.seriesCommandForPeriod("month"), "ccusage daily --json --last 31 -O");
+    assert.equal(ccusage.seriesCommandForPeriod("day"), "");
+    assert.equal(ccusage.seriesCommandForPeriod("quarter"), "");
+});

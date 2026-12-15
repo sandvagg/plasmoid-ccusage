@@ -12,16 +12,49 @@ Item {
     id: page
 
     property var report: null
+    property var series: null
     property date lastUpdated: new Date(0)
     property string period: "day"
+    // Timeline measure, not persisted: the popup opens showing tokens.
+    property string measure: "tokens"
 
     signal refreshRequested()
     signal periodSelected(string period)
 
     readonly property var shares: Ccusage.modelShares(report)
 
-    implicitWidth: Kirigami.Units.gridUnit * 22
+    readonly property var bars: {
+        var current = page.series;
+        if (!current || !Array.isArray(current.points) || current.points.length === 0) {
+            return [];
+        }
+        var max = Number(page.measure === "cost" ? current.maxCost : current.maxTokens) || 0;
+        var today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+        var last = current.points[current.points.length - 1].date;
+        return current.points.map(function (point) {
+            var value = Number(page.measure === "cost" ? point.cost : point.tokens) || 0;
+            return {
+                date: point.date,
+                value: value,
+                factor: max > 0 ? value / max : 0,
+                future: !!point.future,
+                today: point.date === today,
+                label: page.axisLabel(point, last),
+            };
+        });
+    }
+
+    implicitWidth: Kirigami.Units.gridUnit * 26
     implicitHeight: layout.implicitHeight + Kirigami.Units.largeSpacing * 2
+
+    // The popup remembers its size in the applet config and stops following the
+    // content afterwards. Pinning the layout hints to the content makes the
+    // popup grow and shrink with the selected period, so the timeline is never
+    // clipped by a size saved by an older version.
+    Layout.minimumWidth: implicitWidth
+    Layout.maximumWidth: implicitWidth
+    Layout.minimumHeight: implicitHeight
+    Layout.maximumHeight: implicitHeight
 
     function countText(value) {
         return Number(value || 0).toLocaleString(Qt.locale(), "f", 0);
@@ -29,6 +62,22 @@ Item {
 
     function costText(value) {
         return "$" + Number(value || 0).toFixed(2);
+    }
+
+    function measureText(value) {
+        return page.measure === "cost" ? page.costText(value) : Ccusage.formatTokens(value);
+    }
+
+    function axisLabel(point, last) {
+        var day = Number(String(point.date).slice(8, 10));
+        if (page.period === "week") {
+            return Qt.formatDate(new Date(point.date + "T00:00:00"), "ddd");
+        }
+        // A month has up to 31 bars, so only a few day numbers fit.
+        if (day === 1 || day % 7 === 1 || point.date === last) {
+            return String(day);
+        }
+        return "";
     }
 
     ColumnLayout {
@@ -156,6 +205,114 @@ Item {
                 Layout.fillWidth: true
                 text: page.costText(page.report && page.report.totalCost)
                 horizontalAlignment: Text.AlignRight
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            visible: page.period !== "day"
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    text: "Per day"
+                    font.bold: true
+                }
+                PlasmaComponents3.Button {
+                    text: "Tokens"
+                    checkable: true
+                    checked: page.measure === "tokens"
+                    onClicked: page.measure = "tokens"
+                }
+                PlasmaComponents3.Button {
+                    text: "Cost"
+                    checkable: true
+                    checked: page.measure === "cost"
+                    onClicked: page.measure = "cost"
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 4
+                visible: page.bars.length > 0
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 1
+
+                    Repeater {
+                        model: page.bars
+
+                        delegate: ColumnLayout {
+                            id: barSlot
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 2
+
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width
+                                    height: barSlot.modelData.factor <= 0
+                                        ? 0
+                                        : Math.max(1, parent.height * barSlot.modelData.factor)
+                                    radius: Math.min(2, width / 2)
+                                    color: barSlot.modelData.future
+                                        ? "transparent"
+                                        : Kirigami.Theme.highlightColor
+                                    opacity: barSlot.modelData.today ? 1 : 0.7
+                                }
+
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width
+                                    height: 1
+                                    color: Kirigami.Theme.disabledTextColor
+                                    opacity: 0.35
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+
+                                    PlasmaComponents3.ToolTip {
+                                        visible: parent.containsMouse && barSlot.modelData.value > 0
+                                        text: barSlot.modelData.date
+                                            + " · " + page.measureText(barSlot.modelData.value)
+                                    }
+                                }
+                            }
+
+                            PlasmaComponents3.Label {
+                                Layout.fillWidth: true
+                                text: barSlot.modelData.label
+                                horizontalAlignment: Text.AlignHCenter
+                                font: Kirigami.Theme.smallFont
+                                opacity: barSlot.modelData.future ? 0.4 : 0.7
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
+            }
+
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                visible: page.bars.length === 0
+                text: page.series && page.series.error
+                    ? page.series.error
+                    : "Waiting for ccusage data..."
+                opacity: 0.7
+                font: Kirigami.Theme.smallFont
             }
         }
 

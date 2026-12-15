@@ -22,6 +22,14 @@ PlasmoidItem {
     // mode it was requested for.
     property string requestedPeriod: "day"
 
+    // Per-day timeline for the popup. It is fetched lazily when the popup
+    // opens, not on every panel refresh.
+    property var series: ({ ok: true, error: null, mode: "day", points: [], maxTokens: 0, maxCost: 0, totalTokens: 0, totalCost: 0 })
+    property bool seriesBusy: false
+    property bool seriesPending: false
+    property string seriesRequestedPeriod: "day"
+    property string seriesRequestedDate: ""
+
     preferredRepresentation: compactRepresentation
 
     Component {
@@ -56,9 +64,13 @@ PlasmoidItem {
 
     fullRepresentation: FullRepresentation {
         report: root.report
+        series: root.series
         lastUpdated: root.lastUpdated
         period: root.period
-        onRefreshRequested: root.refresh()
+        onRefreshRequested: function () {
+            root.refresh();
+            root.refreshSeries();
+        }
         onPeriodSelected: function (selected) {
             // onPeriodChanged triggers the refresh once the new value reaches
             // the period binding; refreshing here would run the old command.
@@ -73,6 +85,9 @@ PlasmoidItem {
 
     onPeriodChanged: function () {
         root.refresh();
+        if (root.expanded) {
+            root.refreshSeries();
+        }
     }
 
     function refresh() {
@@ -88,9 +103,28 @@ PlasmoidItem {
         executable.connectSource(Ccusage.commandForPeriod(mode));
     }
 
+    function refreshSeries() {
+        var mode = root.period;
+        if (mode === "day") {
+            // The daily report has no hourly breakdown, so there is nothing to
+            // plot and no command to run.
+            root.series = Ccusage.buildSeries("{}", mode, Qt.formatDate(new Date(), "yyyy-MM-dd"));
+            return;
+        }
+        if (root.seriesBusy) {
+            root.seriesPending = true;
+            return;
+        }
+        root.seriesRequestedPeriod = mode;
+        root.seriesRequestedDate = Qt.formatDate(new Date(), "yyyy-MM-dd");
+        root.seriesBusy = true;
+        seriesExecutable.connectSource(Ccusage.seriesCommandForPeriod(mode));
+    }
+
     onExpandedChanged: function () {
         if (root.expanded) {
             root.refresh();
+            root.refreshSeries();
         }
     }
 
@@ -127,6 +161,38 @@ PlasmoidItem {
             // the popup never shows data for the previous period.
             if (root.requestedPeriod !== root.period) {
                 root.refresh();
+            }
+        }
+    }
+
+    P5Support.DataSource {
+        id: seriesExecutable
+        engine: "executable"
+        connectedSources: []
+
+        onNewData: function (sourceName, data) {
+            seriesExecutable.disconnectSource(sourceName);
+            root.seriesBusy = false;
+
+            var parsed = Ccusage.buildSeries(
+                String(data["stdout"] || ""),
+                root.seriesRequestedPeriod,
+                root.seriesRequestedDate
+            );
+            if (!parsed.ok) {
+                parsed.error = String(data["stderr"] || "").trim()
+                    || parsed.error
+                    || ("ccusage exited with code " + Number(data["exit code"]));
+            }
+
+            // A stale period response is dropped; the pending refresh below
+            // fetches the period that is selected now.
+            if (root.seriesRequestedPeriod === root.period) {
+                root.series = parsed;
+            }
+            if (root.seriesPending) {
+                root.seriesPending = false;
+                root.refreshSeries();
             }
         }
     }

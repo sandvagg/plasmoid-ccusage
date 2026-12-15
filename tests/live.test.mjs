@@ -76,3 +76,76 @@ for (const period of ["day", "week", "month"]) {
         assert.equal(parsedModelTokens, expectedModelTokens);
     });
 }
+
+function runSeries(period) {
+    const command = ccusage.seriesCommandForPeriod(period);
+    assert.ok(command, `${period} must have a series command`);
+    const [program, ...args] = command.split(" ");
+    return JSON.parse(
+        execFileSync(program, args, {
+            encoding: "utf8",
+            maxBuffer: 16 * 1024 * 1024,
+            timeout: 60_000,
+        }),
+    );
+}
+
+for (const period of ["week", "month"]) {
+    test(`live ccusage ${period} timeline covers the calendar period`, { skip }, () => {
+        const raw = runSeries(period);
+        const series = ccusage.buildSeries(JSON.stringify(raw), period, localDate());
+
+        assert.equal(series.ok, true);
+        assert.equal(series.mode, period);
+        assert.ok(series.points.length === 7 || series.points.length >= 28);
+
+        const dates = series.points.map((point) => point.date);
+        assert.equal(new Set(dates).size, dates.length);
+        assert.ok(dates.includes(localDate()), `${period} must include today`);
+
+        if (period === "week") {
+            assert.equal(new Date(`${dates[0]}T00:00:00Z`).getUTCDay(), 1);
+            assert.equal(dates.length, 7);
+        } else {
+            const first = new Date(`${dates[0]}T00:00:00Z`);
+            const last = new Date(`${dates[dates.length - 1]}T00:00:00Z`);
+            assert.equal(last.getUTCMonth(), first.getUTCMonth());
+            assert.equal(dates[0].slice(0, 7), localDate().slice(0, 7));
+        }
+
+        const byDate = new Map(series.points.map((point) => [point.date, point]));
+        const groups = new Map();
+        for (const row of raw.daily) {
+            if (!byDate.has(row.period)) {
+                continue;
+            }
+            if (!groups.has(row.period)) {
+                groups.set(row.period, []);
+            }
+            groups.get(row.period).push(row);
+        }
+
+        let expectedTokens = 0;
+        let expectedCost = 0;
+        for (const [date, rows] of groups) {
+            const all = rows.find((row) => row.agent === "all");
+            const tokens = all
+                ? all.totalTokens
+                : rows.reduce((sum, row) => sum + row.totalTokens, 0);
+            const cost = all ? all.totalCost : rows.reduce((sum, row) => sum + row.totalCost, 0);
+            const point = byDate.get(date);
+            assert.equal(point.tokens, tokens, `tokens for ${date}`);
+            assert.ok(Math.abs(point.cost - cost) < 1e-9, `cost for ${date}`);
+            expectedTokens += tokens;
+            expectedCost += cost;
+        }
+
+        assert.equal(series.totalTokens, expectedTokens);
+        assert.ok(Math.abs(series.totalCost - expectedCost) < 1e-9);
+        assert.equal(series.maxTokens, Math.max(...series.points.map((point) => point.tokens)));
+
+        const todayPoint = series.points.find((point) => point.date === localDate());
+        assert.equal(todayPoint.future, false);
+        assert.ok(series.points.every((point) => point.future === (point.date > localDate())));
+    });
+}

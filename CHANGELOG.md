@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- Per-day timeline in the popup for the Week and Month periods, with a toggle
+  between tokens and cost. Missing days are zero-filled, future days are dimmed
+  and bar heights use the authoritative `totalTokens`/`totalCost` fields.
+- The timeline is loaded lazily when the popup opens, so the panel refresh timer
+  does not run the larger daily report on every tick.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
@@ -30,5 +40,6 @@ All notable changes to this project are documented here. The format follows
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.3.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/sandvagg/plasmoid-ccusage/releases/tag/v0.1.0

@@ -24,6 +24,15 @@ var LABELS = {
     month: "this month",
 };
 
+// The timeline is built from the daily report: ccusage has no hourly breakdown,
+// so the day mode has no series and needs no command.
+var SERIES_COMMANDS = {
+    week: "ccusage daily --json --last 7 -O",
+    month: "ccusage daily --json --last 31 -O",
+};
+
+var DAY_MS = 24 * 60 * 60 * 1000;
+
 function normalizePeriod(period) {
     return period === "week" || period === "month" ? period : "day";
 }
@@ -34,6 +43,157 @@ function commandForPeriod(period) {
 
 function periodLabel(period) {
     return LABELS[normalizePeriod(period)];
+}
+
+function seriesCommandForPeriod(period) {
+    var mode = normalizePeriod(period);
+    return mode === "day" ? "" : SERIES_COMMANDS[mode];
+}
+
+function emptySeries(mode, error) {
+    return {
+        ok: error === null || error === undefined,
+        error: error || null,
+        mode: mode,
+        points: [],
+        maxTokens: 0,
+        maxCost: 0,
+        totalTokens: 0,
+        totalCost: 0,
+    };
+}
+
+// Calendar days are compared and iterated in UTC so that DST shifts cannot
+// duplicate or skip a day.
+function dayNumber(iso) {
+    var parts = String(iso || "").split("-");
+    if (parts.length !== 3) {
+        return NaN;
+    }
+    var year = Number(parts[0]);
+    var month = Number(parts[1]);
+    var day = Number(parts[2]);
+    if (!isFinite(year) || !isFinite(month) || !isFinite(day)) {
+        return NaN;
+    }
+    var ms = Date.UTC(year, month - 1, day);
+    return isFinite(ms) ? ms : NaN;
+}
+
+function isoDay(ms) {
+    return new Date(ms).toISOString().slice(0, 10);
+}
+
+function seriesRange(period, todayIso) {
+    var mode = normalizePeriod(period);
+    var today = dayNumber(todayIso);
+    if (!isFinite(today)) {
+        return null;
+    }
+    if (mode === "week") {
+        // Monday is the first day of the week.
+        var weekday = new Date(today).getUTCDay();
+        var offset = (weekday + 6) % 7;
+        var monday = today - offset * DAY_MS;
+        return { from: monday, to: monday + 6 * DAY_MS };
+    }
+    if (mode === "month") {
+        var date = new Date(today);
+        var year = date.getUTCFullYear();
+        var month = date.getUTCMonth();
+        return { from: Date.UTC(year, month, 1), to: Date.UTC(year, month + 1, 0) };
+    }
+    return { from: today, to: today };
+}
+
+function buildSeries(jsonText, period, todayIso) {
+    var mode = normalizePeriod(period);
+    if (mode === "day") {
+        return emptySeries(mode, null);
+    }
+    if (typeof jsonText !== "string" || jsonText.trim() === "") {
+        return emptySeries(mode, "ccusage returned no data");
+    }
+
+    var payload;
+    try {
+        payload = JSON.parse(jsonText);
+    } catch (e) {
+        return emptySeries(mode, "invalid JSON from ccusage");
+    }
+
+    var range = seriesRange(mode, todayIso);
+    if (!range) {
+        return emptySeries(mode, "invalid date");
+    }
+
+    var rows = rowsFor(payload, "day");
+    var byDate = {};
+    var i;
+    for (i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        if (!row || typeof row.period !== "string") {
+            continue;
+        }
+        var at = dayNumber(row.period);
+        if (!isFinite(at) || at < range.from || at > range.to) {
+            continue;
+        }
+        if (!byDate[row.period]) {
+            byDate[row.period] = { all: null, tokens: 0, cost: 0 };
+        }
+        if (row.agent === "all") {
+            if (!byDate[row.period].all) {
+                byDate[row.period].all = row;
+            }
+        } else {
+            byDate[row.period].tokens += numberOf(row.totalTokens);
+            byDate[row.period].cost += numberOf(row.totalCost);
+        }
+    }
+
+    var today = dayNumber(todayIso);
+    var points = [];
+    var maxTokens = 0;
+    var maxCost = 0;
+    var totalTokens = 0;
+    var totalCost = 0;
+    for (var ms = range.from; ms <= range.to; ms += DAY_MS) {
+        var date = isoDay(ms);
+        var entry = byDate[date];
+        var tokens = 0;
+        var cost = 0;
+        if (entry) {
+            if (entry.all) {
+                tokens = numberOf(entry.all.totalTokens);
+                cost = numberOf(entry.all.totalCost);
+            } else {
+                tokens = entry.tokens;
+                cost = entry.cost;
+            }
+        }
+        points.push({
+            date: date,
+            tokens: tokens,
+            cost: cost,
+            future: ms > today,
+        });
+        maxTokens = Math.max(maxTokens, tokens);
+        maxCost = Math.max(maxCost, cost);
+        totalTokens += tokens;
+        totalCost += cost;
+    }
+
+    return {
+        ok: true,
+        error: null,
+        mode: mode,
+        points: points,
+        maxTokens: maxTokens,
+        maxCost: maxCost,
+        totalTokens: totalTokens,
+        totalCost: totalCost,
+    };
 }
 
 function emptyReport(date, error) {
@@ -197,5 +357,7 @@ if (typeof module !== "undefined" && module.exports) {
         commandForPeriod: commandForPeriod,
         periodLabel: periodLabel,
         normalizePeriod: normalizePeriod,
+        seriesCommandForPeriod: seriesCommandForPeriod,
+        buildSeries: buildSeries,
     };
 }
