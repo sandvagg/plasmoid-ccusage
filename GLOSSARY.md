@@ -1,0 +1,48 @@
+# ccusage widget for Plasma
+
+Context: a Plasma panel widget that shows token usage for the current day as
+reported by the local `ccusage` CLI.
+
+## Language
+
+**Report**:
+The JSON document printed by `ccusage daily --json`; it contains a `daily`
+array and a `totals` summary.
+_Avoid_: response, output, dump
+
+**Daily row**:
+An element of the `daily` array for a single local date, aggregated across all
+sources.
+_Avoid_: entry, report line
+
+**Usage for today**:
+The daily row whose `period` matches the current local date. If there is no
+such row, usage for today is zero.
+
+**Model**:
+An LLM name from `modelBreakdowns` of a daily row.
+_Avoid_: engine, tool
+
+**Tokens**:
+The value of the `totalTokens` field of a daily row; the authoritative figure
+for the panel text. The sum of the input/output/cache fields may differ from
+`totalTokens`, so it is not used as the total.
+_Avoid_: sum of components
+
+**Model share**:
+The ratio of the sum of token components of one model to the sum of the same
+sums across all models for the day; used for the chart in the popup.
+
+**Cost**:
+The value of the `totalCost` field in USD. For models without a price the cost
+is understated, and ccusage reports their list in `totals.unpricedModels`.
+
+**Compact representation**:
+The widget text in the panel, for example `Tokens: 4.2k`.
+
+**Full representation**:
+The popup with details for today and the model share chart.
+
+**Refresh**:
+Running `ccusage` and replacing the displayed data; happens on a timer and on
+a click on the widget.

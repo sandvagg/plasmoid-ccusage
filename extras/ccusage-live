@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Live ccusage report: redraws the screen only when the data changes.
+# Replacement for the `blocks --live` mode removed in ccusage v20.
+#
+# Usage:
+#   ccusage-live                 # last 7 days, refreshing every 2 s
+#   ccusage-live -n 5            # same, but refreshing once every 5 seconds
+#   ccusage-live daily --last 1  # pass your own ccusage arguments
+set -euo pipefail
+
+interval=2
+while [[ ${1-} == -n || ${1-} == --interval ]]; do
+  interval=${2:?a number of seconds is required}
+  shift 2
+done
+
+if (($# == 0)); then
+  set -- daily --last 7 -O
+fi
+
+# The report is collected before drawing, so the previous frame stays on screen
+# while the data is being read: no blank screen and no flicker.
+last_report=''
+draw() {
+  printf '\033[H\033[2J'
+  printf 'ccusage - refreshing every %s s, Ctrl+C to quit (%s)\n\n' \
+    "$interval" "$(date +%H:%M:%S)"
+  printf '%s\n' "$1"
+}
+
+# Alternate screen: after exit the previous terminal contents are restored.
+printf '\033[?1049h\033[?25l'
+trap 'printf "\033[?25h\033[?1049l"' EXIT
+
+while :; do
+  report=$(ccusage "$@" --color 2>&1) || true
+  if [[ $report != "$last_report" ]]; then
+    draw "$report"
+    last_report=$report
+  else
+    # Data unchanged - refresh only the status line.
+    printf '\033[H\033[Kccusage - refreshing every %s s, Ctrl+C to quit (%s)\n\n' \
+      "$interval" "$(date +%H:%M:%S)"
+  fi
+  sleep "$interval"
+done

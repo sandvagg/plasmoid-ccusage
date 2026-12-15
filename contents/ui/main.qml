@@ -1,0 +1,109 @@
+/*
+    Widget root: runs ccusage, keeps the last report and hands it to the compact
+    and full representations.
+*/
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.plasma.plasma5support as P5Support
+
+import "ccusage.js" as Ccusage
+
+PlasmoidItem {
+    id: root
+
+    readonly property int refreshInterval: Math.max(1, Number(Plasmoid.configuration.refreshInterval) || 5)
+    readonly property string command: "ccusage daily --json --last 1 -O"
+
+    property var report: Ccusage.parseReport('{"daily":[]}', Qt.formatDate(new Date(), "yyyy-MM-dd"))
+    property date lastUpdated: new Date(0)
+    property bool busy: false
+
+    preferredRepresentation: compactRepresentation
+
+    Component {
+        id: compactComponent
+
+        CompactRepresentation {
+            report: root.report
+            onActivated: {
+                root.refresh();
+                root.expanded = !root.expanded;
+            }
+        }
+    }
+
+    /*
+        The panel reads the Layout hints from the compactRepresentation item,
+        so the representation is wrapped in a Loader and the sizes are passed
+        through explicitly, the way the digital clock widget does it.
+    */
+    compactRepresentation: Loader {
+        sourceComponent: compactComponent
+
+        Layout.fillWidth: false
+        Layout.fillHeight: true
+        Layout.minimumWidth: item ? item.implicitWidth : 0
+        Layout.preferredWidth: item ? item.implicitWidth : 0
+        Layout.maximumWidth: item ? item.implicitWidth : 0
+        Layout.minimumHeight: item ? item.implicitHeight : 0
+        Layout.preferredHeight: item ? item.implicitHeight : 0
+        Layout.maximumHeight: item ? item.implicitHeight : 0
+    }
+
+    fullRepresentation: FullRepresentation {
+        report: root.report
+        lastUpdated: root.lastUpdated
+        onRefreshRequested: root.refresh()
+    }
+
+    toolTipMainText: "Tokens today"
+    toolTipSubText: root.report.ok
+        ? Ccusage.formatTokens(root.report.totalTokens) + " tokens"
+        : (root.report.error || "No data")
+
+    function refresh() {
+        if (root.busy) {
+            return;
+        }
+        root.busy = true;
+        executable.connectSource(root.command);
+    }
+
+    onExpandedChanged: {
+        if (expanded) {
+            refresh();
+        }
+    }
+
+    Timer {
+        interval: root.refreshInterval * 1000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+
+    P5Support.DataSource {
+        id: executable
+        engine: "executable"
+        connectedSources: []
+
+        onNewData: function (sourceName, data) {
+            executable.disconnectSource(sourceName);
+            root.busy = false;
+
+            var stdout = String(data["stdout"] || "");
+            var stderr = String(data["stderr"] || "");
+            var exitCode = Number(data["exit code"]);
+            var parsed = Ccusage.parseReport(stdout, Qt.formatDate(new Date(), "yyyy-MM-dd"));
+
+            if (!parsed.ok) {
+                parsed.error = stderr.trim() || parsed.error || ("ccusage exited with code " + exitCode);
+            }
+
+            root.report = parsed;
+            root.lastUpdated = new Date();
+        }
+    }
+}
