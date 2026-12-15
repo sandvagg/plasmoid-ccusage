@@ -37,19 +37,16 @@ jobs:
           python3 - <<'PY'
           import json
           import pathlib
+          import re
           import sys
 
           manifest = json.loads(pathlib.Path("metadata.json").read_text(encoding="utf-8"))
           plugin = manifest.get("KPlugin", {})
-          required = {
-              "Id": "local.ccusage.daily",
-              "Version": "0.1.0",
-          }
-          problems = [
-              f"{key} is {plugin.get(key)!r}, expected {value!r}"
-              for key, value in required.items()
-              if plugin.get(key) != value
-          ]
+          problems = []
+          if plugin.get("Id") != "local.ccusage.daily":
+              problems.append(f"Id is {plugin.get('Id')!r}, expected 'local.ccusage.daily'")
+          if not re.fullmatch(r"\d+\.\d+\.\d+", str(plugin.get("Version", ""))):
+              problems.append(f"Version {plugin.get('Version')!r} is not semver")
           if manifest.get("KPackageStructure") != "Plasma/Applet":
               problems.append("KPackageStructure must be Plasma/Applet")
           for path in ("contents/ui/main.qml", "contents/ui/ccusage.js", "contents/config/main.xml"):

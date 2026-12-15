@@ -76,6 +76,7 @@ verified by hand in Plasma.
 
 ```
 metadata.json                    KPlugin manifest for Plasma/Applet
+CHANGELOG.md                     release notes
 GLOSSARY.md                      project domain glossary
 contents/config/main.xml         refresh interval (KConfigXT)
 contents/ui/main.qml             PlasmoidItem: timer, click, ccusage launch
