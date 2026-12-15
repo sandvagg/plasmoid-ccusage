@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-15
+
+### Changed
+
+- The default refresh interval is 30 seconds instead of 5: usage changes slowly,
+  and opening the popup, clicking the widget or pressing refresh still fetch
+  immediately.
+
+### Added
+
+- A startup `ccusage --version` check. A missing or unrunnable command produces a
+  readable error, and a version older than 20.0.0 produces a warning while the
+  widget keeps working.
+- A failed or empty refresh no longer blanks the widget: the last successful
+  report is kept, the panel label is dimmed, and the popup shows the error and
+  the time of the last good update.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
@@ -40,6 +57,7 @@ All notable changes to this project are documented here. The format follows
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.4.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/sandvagg/plasmoid-ccusage/releases/tag/v0.1.0

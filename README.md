@@ -15,7 +15,8 @@ popup also shows a per-day timeline, switchable between tokens and cost.
 ## Requirements
 
 - KDE Plasma 6 (tested on 6.3.6);
-- `ccusage` in `PATH`;
+- `ccusage` 20.0.0 or newer in `PATH` (tested with 20.0.51; on this machine
+  `~/.local/bin/ccusage`);
 - Node.js 24 — only to run the tests.
 
 ## Installation
@@ -47,7 +48,7 @@ kpackagetool6 -t Plasma/Applet -r local.ccusage.daily
 
 ## Configuration
 
-Right-click the widget → "Configure Widget…" → refresh interval (5 seconds by
+Right-click the widget → "Configure Widget…" → refresh interval (30 seconds by
 default) and reporting period. The period can also be switched from the popup:
 Day, Week or Month. The widget also refreshes on click and when the popup opens.
 
@@ -63,6 +64,12 @@ the popup opens, so the panel timer stays cheap. Bar height always comes from
 `totalTokens` (or `totalCost` in the cost mode), the same authoritative field as
 the big number.
 
+At startup the widget runs `ccusage --version`. A missing or unrunnable command
+is reported in the popup and the tooltip; a version older than 20.0.0 produces a
+warning but is still used. If a later refresh fails, the last successful report
+stays on screen, the panel number is dimmed, and the popup says when the data
+was last updated.
+
 ## Tests
 
 ```bash
@@ -70,10 +77,11 @@ node --test tests/*.test.mjs
 ```
 
 Covered is the pure logic in `contents/ui/ccusage.js`: report parsing, picking
-today's daily row, number formatting, model shares, and building the zero-filled
-day series for the timeline. `tests/live.test.mjs` additionally checks the real
-ccusage output and is skipped when the CLI is absent. The QML layer is verified
-by hand in Plasma.
+today's daily row, number formatting, model shares, building the zero-filled day
+series for the timeline, and version parsing/comparison.
+`tests/live.test.mjs` additionally checks the real ccusage output and version,
+and is skipped when the CLI is absent. The QML layer is verified by hand in
+Plasma.
 
 
 

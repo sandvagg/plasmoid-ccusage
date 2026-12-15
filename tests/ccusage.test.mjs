@@ -409,3 +409,33 @@ test("seriesCommandForPeriod maps week and month to a daily report", () => {
     assert.equal(ccusage.seriesCommandForPeriod("day"), "");
     assert.equal(ccusage.seriesCommandForPeriod("quarter"), "");
 });
+
+test("parseVersion extracts a semantic version from the CLI output", () => {
+    assert.equal(ccusage.parseVersion("ccusage 20.0.51"), "20.0.51");
+    assert.equal(ccusage.parseVersion("20.0.51"), "20.0.51");
+    assert.equal(ccusage.parseVersion("ccusage v20.1.0-beta.1"), "20.1.0");
+    assert.equal(ccusage.parseVersion("ccusage 20.0"), null);
+    assert.equal(ccusage.parseVersion(""), null);
+    assert.equal(ccusage.parseVersion(null), null);
+});
+
+test("versionAtLeast compares numeric segments", () => {
+    assert.equal(ccusage.versionAtLeast("20.0.51", ccusage.MINIMUM_VERSION), true);
+    assert.equal(ccusage.versionAtLeast("20.0.0", "20.0.0"), true);
+    assert.equal(ccusage.versionAtLeast("20.0.1", "20.0.0"), true);
+    assert.equal(ccusage.versionAtLeast("20.1.0", "20.0.9"), true);
+    assert.equal(ccusage.versionAtLeast("19.9.9", "20.0.0"), false);
+    assert.equal(ccusage.versionAtLeast("20.0.0", "20.0.1"), false);
+    assert.equal(ccusage.versionAtLeast("", "20.0.0"), false);
+    assert.equal(ccusage.versionAtLeast("20.0.0", "20.0"), true);
+});
+
+test("errorReport keeps the period and carries the message", () => {
+    const report = ccusage.errorReport("ccusage not found", "month", today);
+
+    assert.equal(report.ok, false);
+    assert.equal(report.error, "ccusage not found");
+    assert.equal(report.mode, "month");
+    assert.equal(report.date, today);
+    assert.equal(report.totalTokens, 0);
+});

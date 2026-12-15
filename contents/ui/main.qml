@@ -12,7 +12,7 @@ import "ccusage.js" as Ccusage
 PlasmoidItem {
     id: root
 
-    readonly property int refreshInterval: Math.max(1, Number(Plasmoid.configuration.refreshInterval) || 5)
+    readonly property int refreshInterval: Math.max(1, Number(Plasmoid.configuration.refreshInterval) || 30)
     readonly property string period: Ccusage.normalizePeriod(String(Plasmoid.configuration.period || "day"))
 
     property var report: Ccusage.parseReport('{"daily":[]}', root.period, Qt.formatDate(new Date(), "yyyy-MM-dd"))
@@ -21,6 +21,23 @@ PlasmoidItem {
     // Period of the request in flight, so a response is parsed with the same
     // mode it was requested for.
     property string requestedPeriod: "day"
+
+    // A failed response must not replace the last good report.
+    property bool hasReport: false
+    property bool stale: false
+    property string lastError: ""
+
+    // Version of the installed CLI, checked once at startup.
+    property bool versionChecked: false
+    property bool versionAvailable: false
+    property bool versionBusy: false
+    property string ccusageVersion: ""
+    property string versionError: ""
+    readonly property string versionWarning: root.ccusageVersion !== ""
+        && !Ccusage.versionAtLeast(root.ccusageVersion, Ccusage.MINIMUM_VERSION)
+        ? "ccusage " + root.ccusageVersion + " is older than "
+            + Ccusage.MINIMUM_VERSION + "; update it if the data looks wrong"
+        : ""
 
     // Per-day timeline for the popup. It is fetched lazily when the popup
     // opens, not on every panel refresh.
@@ -37,8 +54,9 @@ PlasmoidItem {
 
         CompactRepresentation {
             report: root.report
+            stale: root.stale
             onActivated: {
-                root.refresh();
+                root.refresh(true);
                 root.expanded = !root.expanded;
             }
         }
@@ -67,8 +85,11 @@ PlasmoidItem {
         series: root.series
         lastUpdated: root.lastUpdated
         period: root.period
+        stale: root.stale
+        lastError: root.lastError
+        versionWarning: root.versionWarning
         onRefreshRequested: function () {
-            root.refresh();
+            root.refresh(true);
             root.refreshSeries();
         }
         onPeriodSelected: function (selected) {
@@ -79,9 +100,18 @@ PlasmoidItem {
     }
 
     toolTipMainText: "Tokens " + Ccusage.periodLabel(root.period)
-    toolTipSubText: root.report.ok
-        ? Ccusage.formatTokens(root.report.totalTokens) + " tokens"
-        : (root.report.error || "No data")
+    toolTipSubText: {
+        if (root.versionError) {
+            return root.versionError;
+        }
+        var text = root.report.ok
+            ? Ccusage.formatTokens(root.report.totalTokens) + " tokens"
+            : (root.report.error || "No data");
+        if (root.stale) {
+            text += " (stale since " + Qt.formatTime(root.lastUpdated, "HH:mm:ss") + ")";
+        }
+        return text;
+    }
 
     onPeriodChanged: function () {
         root.refresh();
@@ -90,7 +120,38 @@ PlasmoidItem {
         }
     }
 
-    function refresh() {
+    function todayIso() {
+        return Qt.formatDate(new Date(), "yyyy-MM-dd");
+    }
+
+    function fail(message) {
+        root.lastError = message;
+        if (root.hasReport) {
+            // Keep the last good numbers and mark them stale instead of
+            // blanking the widget on a transient error.
+            root.stale = true;
+            return;
+        }
+        root.report = Ccusage.errorReport(message, root.period, root.todayIso());
+        root.stale = false;
+    }
+
+    function checkVersion() {
+        if (root.versionBusy) {
+            return;
+        }
+        root.versionBusy = true;
+        versionExecutable.connectSource("ccusage --version");
+    }
+
+    function refresh(retryVersion) {
+        if (!root.versionChecked || (retryVersion && !root.versionAvailable)) {
+            root.checkVersion();
+            return;
+        }
+        if (!root.versionAvailable) {
+            return;
+        }
         if (root.busy) {
             return;
         }
@@ -128,6 +189,25 @@ PlasmoidItem {
         }
     }
 
+    Component.onCompleted: root.checkVersion()
+
+    Timer {
+        id: versionTimeout
+        interval: 15000
+        running: root.versionBusy
+        repeat: false
+        onTriggered: {
+            if (!root.versionBusy) {
+                return;
+            }
+            root.versionBusy = false;
+            root.versionChecked = true;
+            root.versionAvailable = false;
+            root.versionError = "ccusage did not respond; check that it is installed and works in a terminal";
+            root.fail(root.versionError);
+        }
+    }
+
     Timer {
         interval: root.refreshInterval * 1000
         running: true
@@ -148,20 +228,63 @@ PlasmoidItem {
             var stdout = String(data["stdout"] || "");
             var stderr = String(data["stderr"] || "");
             var exitCode = Number(data["exit code"]);
-            var parsed = Ccusage.parseReport(stdout, root.requestedPeriod, Qt.formatDate(new Date(), "yyyy-MM-dd"));
+            var parsed = Ccusage.parseReport(stdout, root.requestedPeriod, root.todayIso());
 
-            if (!parsed.ok) {
-                parsed.error = stderr.trim() || parsed.error || ("ccusage exited with code " + exitCode);
+            var failure = "";
+            if (exitCode !== 0) {
+                failure = stderr.trim() || ("ccusage exited with code " + exitCode);
+            } else if (!parsed.ok) {
+                failure = stderr.trim() || parsed.error || "ccusage returned no data";
+            }
+
+            // The period changed while the command was running: drop this
+            // response and fetch the selected period instead.
+            if (root.requestedPeriod !== root.period) {
+                root.refresh();
+                return;
+            }
+
+            if (failure) {
+                root.fail(failure);
+                return;
             }
 
             root.report = parsed;
+            root.hasReport = true;
+            root.stale = false;
+            root.lastError = "";
             root.lastUpdated = new Date();
+        }
+    }
 
-            // The period changed while the command was running: fetch again so
-            // the popup never shows data for the previous period.
-            if (root.requestedPeriod !== root.period) {
-                root.refresh();
+    P5Support.DataSource {
+        id: versionExecutable
+        engine: "executable"
+        connectedSources: []
+
+        onNewData: function (sourceName, data) {
+            versionExecutable.disconnectSource(sourceName);
+            root.versionBusy = false;
+            root.versionChecked = true;
+
+            var stdout = String(data["stdout"] || "");
+            var stderr = String(data["stderr"] || "").trim();
+            var exitCode = Number(data["exit code"]);
+            var version = exitCode === 0 ? Ccusage.parseVersion(stdout) : null;
+
+            if (!version) {
+                root.versionAvailable = false;
+                root.ccusageVersion = "";
+                root.versionError = "ccusage is not available"
+                    + (stderr ? " (" + stderr + ")" : "; install it and make sure it is in PATH");
+                root.fail(root.versionError);
+                return;
             }
+
+            root.versionAvailable = true;
+            root.ccusageVersion = version;
+            root.versionError = "";
+            root.refresh();
         }
     }
 

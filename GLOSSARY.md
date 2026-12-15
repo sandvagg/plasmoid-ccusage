@@ -55,7 +55,7 @@ _Avoid_: sum of components
 
 **Model share**:
 The ratio of the sum of token components of one model to the sum of the same
-sums across all models for the day; used for the chart in the popup.
+sums across all models for the period; used for the bars in the popup.
 
 **Cost**:
 The value of the `totalCost` field in USD. For models without a price the cost
@@ -71,3 +71,17 @@ and the model share bars.
 **Refresh**:
 Running `ccusage` and replacing the displayed data; happens on a timer and on
 a click on the widget.
+
+**Refresh interval**:
+Seconds between automatic report runs (30 by default). Opening the popup,
+clicking the widget and the refresh button run immediately.
+
+**Stale report**:
+The last successful report kept on screen after a failed refresh. The panel
+label is dimmed, and the popup shows the error and the time of the last good
+update.
+
+**Version check**:
+A single `ccusage --version` at startup. A missing or unrunnable command is an
+error; a version below `MINIMUM_VERSION` (20.0.0) is a warning and is still
+used.

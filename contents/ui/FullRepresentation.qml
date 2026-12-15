@@ -15,6 +15,9 @@ Item {
     property var series: null
     property date lastUpdated: new Date(0)
     property string period: "day"
+    property bool stale: false
+    property string lastError: ""
+    property string versionWarning: ""
     // Timeline measure, not persisted: the popup opens showing tokens.
     property string measure: "tokens"
 
@@ -153,6 +156,24 @@ Item {
             text: page.report && page.report.error ? page.report.error : ""
             color: Kirigami.Theme.negativeTextColor
             wrapMode: Text.Wrap
+        }
+
+        PlasmaComponents3.Label {
+            Layout.fillWidth: true
+            visible: page.versionWarning.length > 0
+            text: page.versionWarning
+            color: Kirigami.Theme.neutralTextColor
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+        }
+
+        PlasmaComponents3.Label {
+            Layout.fillWidth: true
+            visible: page.stale && page.lastError.length > 0
+            text: "Stale data: " + page.lastError
+            color: Kirigami.Theme.negativeTextColor
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
         }
 
         GridLayout {
@@ -373,8 +394,11 @@ Item {
             opacity: 0.7
             font: Kirigami.Theme.smallFont
             text: page.lastUpdated && page.lastUpdated.getTime() > 0
-                ? "Updated: " + Qt.formatTime(page.lastUpdated, "HH:mm:ss")
-                : "Waiting for ccusage data..."
+                ? (page.stale ? "Stale · last update " : "Updated: ")
+                    + Qt.formatTime(page.lastUpdated, "HH:mm:ss")
+                : (page.report && page.report.error
+                    ? "No data"
+                    : "Waiting for ccusage data...")
         }
     }
 }

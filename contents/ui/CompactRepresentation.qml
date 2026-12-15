@@ -16,6 +16,7 @@ MouseArea {
     signal activated()
 
     property var report: null
+    property bool stale: false
 
     readonly property bool verticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property real contentWidth: content.implicitWidth + Kirigami.Units.smallSpacing * 2
@@ -43,6 +44,7 @@ MouseArea {
                     ? Ccusage.formatTokens(representation.report.totalTokens)
                     : "—")
             font.bold: true
+            opacity: representation.stale ? 0.6 : 1
         }
     }
 }

@@ -39,6 +39,18 @@ function runReport(period) {
 const available = ccusageAvailable();
 const skip = available ? false : "ccusage is not installed";
 
+test("live ccusage version is supported", { skip }, () => {
+    const raw = execFileSync("ccusage", ["--version"], { encoding: "utf8", timeout: 30_000 });
+    const version = ccusage.parseVersion(raw);
+
+    assert.ok(version, `could not parse a version from ${JSON.stringify(raw)}`);
+    assert.equal(
+        ccusage.versionAtLeast(version, ccusage.MINIMUM_VERSION),
+        true,
+        `ccusage ${version} is older than ${ccusage.MINIMUM_VERSION}`,
+    );
+});
+
 for (const period of ["day", "week", "month"]) {
     test(`live ccusage ${period} report parses`, { skip }, () => {
         const raw = JSON.parse(runReport(period));

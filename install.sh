@@ -86,8 +86,18 @@ To check the widget installation without ccusage run:
 EOF
         exit 1
     fi
+    ccusage_version="$(ccusage --version 2>/dev/null | head -n 1)"
+    ccusage_number="$(printf '%s\n' "$ccusage_version" \
+        | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+    if [[ -z "$ccusage_number" ]]; then
+        printf 'Warning: could not read the ccusage version from %s.\n' \
+            "${ccusage_version:-empty output}"
+    elif [[ "$(printf '%s\n%s\n' "20.0.0" "$ccusage_number" | sort -V | head -n 1)" != "20.0.0" ]]; then
+        printf 'Warning: ccusage %s is older than 20.0.0; the widget will run it but may show wrong data.\n' \
+            "$ccusage_number"
+    fi
     printf 'ccusage: %s (%s)\n' \
-        "$(ccusage --version 2>/dev/null | head -n 1)" \
+        "$ccusage_version" \
         "$(command -v ccusage)"
 fi
 

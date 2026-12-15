@@ -6,6 +6,10 @@
 
 var PERIODS = ["day", "week", "month"];
 
+// The JSON contract and the commands used by the widget are tested against this
+// version. Older releases may still work, but the widget warns about them.
+var MINIMUM_VERSION = "20.0.0";
+
 var SECTIONS = {
     day: "daily",
     week: "weekly",
@@ -35,6 +39,30 @@ var DAY_MS = 24 * 60 * 60 * 1000;
 
 function normalizePeriod(period) {
     return period === "week" || period === "month" ? period : "day";
+}
+
+function parseVersion(text) {
+    var match = String(text || "").match(/(\d+)\.(\d+)\.(\d+)/);
+    return match ? match[1] + "." + match[2] + "." + match[3] : null;
+}
+
+function versionAtLeast(version, minimum) {
+    var left = String(version || "").split(".");
+    var right = String(minimum || "").split(".");
+    for (var i = 0; i < 3; i++) {
+        var a = parseInt(left[i], 10);
+        var b = parseInt(right[i], 10);
+        if (!isFinite(a)) {
+            return false;
+        }
+        if (!isFinite(b)) {
+            b = 0;
+        }
+        if (a !== b) {
+            return a > b;
+        }
+    }
+    return true;
 }
 
 function commandForPeriod(period) {
@@ -217,6 +245,13 @@ function numberOf(value) {
     return typeof value === "number" && isFinite(value) ? value : 0;
 }
 
+function errorReport(message, period, date) {
+    var report = emptyReport(date, message || "ccusage failed");
+    report.ok = false;
+    report.mode = normalizePeriod(period);
+    return report;
+}
+
 function modelTokens(model) {
     return (
         numberOf(model.inputTokens) +
@@ -357,7 +392,11 @@ if (typeof module !== "undefined" && module.exports) {
         commandForPeriod: commandForPeriod,
         periodLabel: periodLabel,
         normalizePeriod: normalizePeriod,
+        parseVersion: parseVersion,
+        versionAtLeast: versionAtLeast,
+        errorReport: errorReport,
         seriesCommandForPeriod: seriesCommandForPeriod,
         buildSeries: buildSeries,
+        MINIMUM_VERSION: MINIMUM_VERSION,
     };
 }
