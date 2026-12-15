@@ -70,7 +70,8 @@ jobs:
         run: |
           # metadata.json legitimately carries standard KDE translation fields
           # (Name[ru], Description[ru]); everything else must be English.
-          if git grep -nP '[\x{0400}-\x{04FF}]' -- . ':!metadata.json'; then
+          # -I skips binary files such as the screenshots.
+          if git grep -I -nP '[\x{0400}-\x{04FF}]' -- . ':!metadata.json'; then
             echo "::error::Cyrillic text found outside metadata.json"
             exit 1
           fi
