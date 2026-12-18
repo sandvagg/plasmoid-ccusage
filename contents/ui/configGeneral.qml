@@ -2,25 +2,28 @@
     Configuration page: refresh interval, reporting period and currency symbol.
 */
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kcmutils as KCMUtils
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents3
 
 KCMUtils.SimpleKCM {
     property alias cfg_refreshInterval: intervalSpin.value
+    property int cfg_refreshIntervalDefault: 30
     property string cfg_period: "day"
+    property string cfg_periodDefault: "day"
     property alias cfg_currencySymbol: currencyField.text
+    property string cfg_currencySymbolDefault: "$"
 
     Kirigami.FormLayout {
-        PlasmaComponents3.SpinBox {
+        QQC2.SpinBox {
             id: intervalSpin
             Kirigami.FormData.label: "Refresh interval, s:"
             from: 1
             to: 3600
         }
 
-        PlasmaComponents3.ComboBox {
+        QQC2.ComboBox {
             id: periodBox
             Kirigami.FormData.label: "Period:"
             textRole: "text"
@@ -37,7 +40,7 @@ KCMUtils.SimpleKCM {
             onActivated: cfg_period = currentValue
         }
 
-        PlasmaComponents3.TextField {
+        QQC2.TextField {
             id: currencyField
             Kirigami.FormData.label: "Currency symbol:"
             placeholderText: "$"

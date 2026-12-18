@@ -53,9 +53,20 @@ jobs:
               problems.append(f"Version {plugin.get('Version')!r} is not semver")
           if manifest.get("KPackageStructure") != "Plasma/Applet":
               problems.append("KPackageStructure must be Plasma/Applet")
-          for path in ("contents/ui/main.qml", "contents/ui/ccusage.js", "contents/config/main.xml"):
+          for path in (
+              "contents/ui/main.qml",
+              "contents/ui/ccusage.js",
+              "contents/config/main.xml",
+              "contents/config/config.qml",
+          ):
               if not pathlib.Path(path).is_file():
                   problems.append(f"missing {path}")
+          config_model = pathlib.Path("contents/config/config.qml")
+          if config_model.is_file():
+              text = config_model.read_text(encoding="utf-8")
+              for needle in ("ConfigModel", "ConfigCategory", "configGeneral.qml"):
+                  if needle not in text:
+                      problems.append(f"contents/config/config.qml does not mention {needle}")
           if problems:
               print("\n".join(problems), file=sys.stderr)
               sys.exit(1)
