@@ -75,10 +75,33 @@ Item {
         return page.measure === "cost" ? page.costText(value) : Ccusage.formatTokens(value);
     }
 
+    function periodTitle() {
+        if (page.period === "week") {
+            return i18nd("plasma_applet_local.ccusage.daily", "Tokens this week");
+        }
+        if (page.period === "month") {
+            return i18nd("plasma_applet_local.ccusage.daily", "Tokens this month");
+        }
+        return i18nd("plasma_applet_local.ccusage.daily", "Tokens today");
+    }
+
+    function weekdayLabel(dateIso) {
+        var labels = [
+            i18nd("plasma_applet_local.ccusage.daily", "Sun"),
+            i18nd("plasma_applet_local.ccusage.daily", "Mon"),
+            i18nd("plasma_applet_local.ccusage.daily", "Tue"),
+            i18nd("plasma_applet_local.ccusage.daily", "Wed"),
+            i18nd("plasma_applet_local.ccusage.daily", "Thu"),
+            i18nd("plasma_applet_local.ccusage.daily", "Fri"),
+            i18nd("plasma_applet_local.ccusage.daily", "Sat")
+        ];
+        return labels[new Date(dateIso + "T00:00:00").getDay()];
+    }
+
     function axisLabel(point, last) {
         var day = Number(String(point.date).slice(8, 10));
         if (page.period === "day" || page.period === "week") {
-            return Qt.formatDate(new Date(point.date + "T00:00:00"), "ddd");
+            return page.weekdayLabel(point.date);
         }
         // A month has up to 31 bars, so only a few day numbers fit.
         if (day === 1 || day % 7 === 1 || point.date === last) {
@@ -100,13 +123,13 @@ Item {
 
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
-                text: "Tokens " + Ccusage.periodLabel(page.period)
+                text: page.periodTitle()
                 font.bold: true
             }
 
             PlasmaComponents3.ToolButton {
                 icon.name: "view-refresh"
-                text: "Refresh"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Refresh")
                 display: PlasmaComponents3.AbstractButton.IconOnly
                 onClicked: page.refreshRequested()
             }
@@ -119,21 +142,21 @@ Item {
 
             PlasmaComponents3.Button {
                 Layout.fillWidth: true
-                text: "Day"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Day")
                 checkable: true
                 checked: page.period === "day"
                 onClicked: page.periodSelected("day")
             }
             PlasmaComponents3.Button {
                 Layout.fillWidth: true
-                text: "Week"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Week")
                 checkable: true
                 checked: page.period === "week"
                 onClicked: page.periodSelected("week")
             }
             PlasmaComponents3.Button {
                 Layout.fillWidth: true
-                text: "Month"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Month")
                 checkable: true
                 checked: page.period === "month"
                 onClicked: page.periodSelected("month")
@@ -174,7 +197,7 @@ Item {
         PlasmaComponents3.Label {
             Layout.fillWidth: true
             visible: page.stale && page.lastError.length > 0
-            text: "Stale data: " + page.lastError
+            text: i18nd("plasma_applet_local.ccusage.daily", "Stale data: %1", page.lastError)
             color: Kirigami.Theme.negativeTextColor
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
@@ -188,7 +211,7 @@ Item {
             rowSpacing: Kirigami.Units.smallSpacing
 
             PlasmaComponents3.Label {
-                text: "Input"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Input")
             }
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
@@ -197,7 +220,7 @@ Item {
             }
 
             PlasmaComponents3.Label {
-                text: "Output"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Output")
             }
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
@@ -206,7 +229,7 @@ Item {
             }
 
             PlasmaComponents3.Label {
-                text: "Cache read"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Cache read")
             }
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
@@ -215,7 +238,7 @@ Item {
             }
 
             PlasmaComponents3.Label {
-                text: "Cache write"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Cache write")
             }
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
@@ -224,7 +247,7 @@ Item {
             }
 
             PlasmaComponents3.Label {
-                text: "Cost"
+                text: i18nd("plasma_applet_local.ccusage.daily", "Cost")
             }
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
@@ -245,18 +268,18 @@ Item {
                 PlasmaComponents3.Label {
                     id: perDayLabel
                     Layout.fillWidth: true
-                    text: page.period === "day" ? "Last 7 days" : "Per day"
+                    text: page.period === "day" ? i18nd("plasma_applet_local.ccusage.daily", "Last 7 days") : i18nd("plasma_applet_local.ccusage.daily", "Per day")
                     font.bold: true
                 }
                 PlasmaComponents3.Button {
                     id: tokensButton
-                    text: "Tokens"
+                    text: i18nd("plasma_applet_local.ccusage.daily", "Tokens")
                     checkable: true
                     checked: page.measure === "tokens"
                     onClicked: page.measure = "tokens"
                 }
                 PlasmaComponents3.Button {
-                    text: "Cost"
+                    text: i18nd("plasma_applet_local.ccusage.daily", "Cost")
                     checkable: true
                     checked: page.measure === "cost"
                     onClicked: page.measure = "cost"
@@ -342,7 +365,7 @@ Item {
                     visible: page.bars.length === 0
                     text: page.series && page.series.error
                         ? page.series.error
-                        : "Waiting for ccusage data..."
+                        : i18nd("plasma_applet_local.ccusage.daily", "Waiting for ccusage data...")
                     opacity: 0.6
                     font: Kirigami.Theme.smallFont
                 }
@@ -352,7 +375,7 @@ Item {
         PlasmaComponents3.Label {
             Layout.topMargin: Kirigami.Units.smallSpacing
             visible: page.shares.length > 0
-            text: "By model"
+            text: i18nd("plasma_applet_local.ccusage.daily", "By model")
             font.bold: true
         }
 
@@ -406,11 +429,12 @@ Item {
             opacity: 0.7
             font: Kirigami.Theme.smallFont
             text: page.lastUpdated && page.lastUpdated.getTime() > 0
-                ? (page.stale ? "Stale · last update " : "Updated: ")
-                    + Qt.formatTime(page.lastUpdated, "HH:mm:ss")
+                ? (page.stale
+                    ? i18nd("plasma_applet_local.ccusage.daily", "Stale · last update %1", Qt.formatTime(page.lastUpdated, "HH:mm:ss"))
+                    : i18nd("plasma_applet_local.ccusage.daily", "Updated: %1", Qt.formatTime(page.lastUpdated, "HH:mm:ss")))
                 : (page.report && page.report.error
-                    ? "No data"
-                    : "Waiting for ccusage data...")
+                    ? i18nd("plasma_applet_local.ccusage.daily", "No data")
+                    : i18nd("plasma_applet_local.ccusage.daily", "Waiting for ccusage data..."))
         }
     }
 }

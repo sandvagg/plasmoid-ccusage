@@ -18,20 +18,20 @@ KCMUtils.SimpleKCM {
     Kirigami.FormLayout {
         QQC2.SpinBox {
             id: intervalSpin
-            Kirigami.FormData.label: "Refresh interval, s:"
+            Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Refresh interval, s:")
             from: 1
             to: 3600
         }
 
         QQC2.ComboBox {
             id: periodBox
-            Kirigami.FormData.label: "Period:"
+            Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Period:")
             textRole: "text"
             valueRole: "value"
             model: [
-                { text: "Day", value: "day" },
-                { text: "Week", value: "week" },
-                { text: "Month", value: "month" }
+                { text: i18nd("plasma_applet_local.ccusage.daily", "Day"), value: "day" },
+                { text: i18nd("plasma_applet_local.ccusage.daily", "Week"), value: "week" },
+                { text: i18nd("plasma_applet_local.ccusage.daily", "Month"), value: "month" }
             ]
 
             // The stored value may be missing in configs created before the
@@ -42,13 +42,13 @@ KCMUtils.SimpleKCM {
 
         QQC2.ComboBox {
             id: currencyBox
-            Kirigami.FormData.label: "Currency:"
+            Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Currency:")
             textRole: "text"
             valueRole: "value"
             model: [
-                { text: "US dollar ($)", value: "$" },
-                { text: "Euro (€)", value: "€" },
-                { text: "Russian ruble (₽)", value: "₽" }
+                { text: i18nd("plasma_applet_local.ccusage.daily", "US dollar ($)"), value: "$" },
+                { text: i18nd("plasma_applet_local.ccusage.daily", "Euro (€)"), value: "€" },
+                { text: i18nd("plasma_applet_local.ccusage.daily", "Russian ruble (₽)"), value: "₽" }
             ]
 
             // Fall back to the dollar if an older config stored a symbol that

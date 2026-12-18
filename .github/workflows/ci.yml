@@ -77,12 +77,20 @@ jobs:
           bash -n install.sh
           bash -n extras/ccusage-live
 
+      - name: Verify translations
+        run: |
+          python3 translations/build.py
+          test -z "$(git status --porcelain locale)"
+          for lang in ru de es fr; do
+            test -f "locale/$lang/LC_MESSAGES/plasma_applet_local.ccusage.daily.mo"
+          done
+
       - name: Keep the project in English
         run: |
-          # metadata.json legitimately carries standard KDE translation fields
-          # (Name[ru], Description[ru]); everything else must be English.
-          # -I skips binary files such as the screenshots.
-          if git grep -I -nP '[\x{0400}-\x{04FF}]' -- . ':!metadata.json'; then
+          # metadata.json translation fields and translations/ legitimately
+          # carry other languages; everything else must be English.
+          # -I skips binary files such as the screenshots and .mo catalogs.
+          if git grep -I -nP '[\x{0400}-\x{04FF}]' -- . ':!metadata.json' ':!translations/'; then
             echo "::error::Cyrillic text found outside metadata.json"
             exit 1
           fi

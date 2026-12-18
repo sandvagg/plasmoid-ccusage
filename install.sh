@@ -136,6 +136,18 @@ else
     kpackagetool6 -t Plasma/Applet -i "$payload_dir"
 fi
 
+# KDE loads translations from the XDG locale directory, not from inside the
+# plasmoid package. Install the catalogs next to the user's other locales.
+locale_root="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
+if [[ -d "$SCRIPT_DIR/locale" ]]; then
+    while IFS= read -r -d '' catalog; do
+        relative="${catalog#"$SCRIPT_DIR/locale/"}"
+        destination="$locale_root/$relative"
+        mkdir -p "$(dirname "$destination")"
+        cp "$catalog" "$destination"
+    done < <(find "$SCRIPT_DIR/locale" -type f -name '*.mo' -print0)
+fi
+
 if (( restart == 1 )); then
     if command -v systemctl >/dev/null 2>&1 \
         && systemctl --user is-active --quiet plasma-plasmashell.service; then

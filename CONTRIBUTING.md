@@ -5,8 +5,8 @@ Thanks for taking a look at the widget.
 ## Language
 
 The project is English-only: code, comments, documentation, commit messages and
-CI output. The only exception is the standard KDE translation fields in
-`metadata.json` (`Name[de]`, `Description[ru]`, and so on).
+CI output. Translations live in `metadata.json` (`Name[de]`, `Description[ru]`,
+and so on) and in `translations/*.json` with compiled catalogs under `locale/`.
 
 ## Development
 

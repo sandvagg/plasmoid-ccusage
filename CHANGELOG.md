@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-18
+
+### Added
+
+- Interface translations for Russian, German, Spanish and French. Strings use
+  `i18nd()` and the `.mo` catalogs follow the system locale; `install.sh`
+  installs them into the user's XDG locale directory.
+
 ## [0.8.0] - 2026-12-18
 
 ### Changed
@@ -121,6 +129,7 @@ No widget behaviour changed in this release.
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.9.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.6.1...v0.7.0

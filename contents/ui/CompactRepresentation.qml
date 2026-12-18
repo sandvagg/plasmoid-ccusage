@@ -28,7 +28,7 @@ MouseArea {
     hoverEnabled: true
     activeFocusOnTab: true
 
-    Accessible.name: "ccusage tokens for today"
+    Accessible.name: i18nd("plasma_applet_local.ccusage.daily", "ccusage tokens for today")
     Accessible.role: Accessible.Button
 
     onClicked: representation.activated()
@@ -39,7 +39,7 @@ MouseArea {
         spacing: Kirigami.Units.smallSpacing
 
         PlasmaComponents3.Label {
-            text: (representation.verticalPanel ? "" : "Tokens: ")
+            text: (representation.verticalPanel ? "" : i18nd("plasma_applet_local.ccusage.daily", "Tokens:") + " ")
                 + (representation.report && representation.report.ok
                     ? Ccusage.formatTokens(representation.report.totalTokens)
                     : "—")

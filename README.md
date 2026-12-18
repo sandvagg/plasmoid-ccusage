@@ -31,7 +31,8 @@ does the parsing and pricing, the widget only displays the numbers.
 
 ## Requirements
 
-- KDE Plasma 6 (tested on 6.3.6);
+- KDE Plasma 6 (tested on 6.3.6); UI translations for Russian, German, Spanish
+  and French follow the system locale;
 - `ccusage` 20.0.0 or newer in `PATH` (tested with 20.0.51);
 - Node.js 24 — only to run the tests.
 
@@ -46,12 +47,12 @@ ccusage --version
 
 ### From a release
 
-Download `plasmoid-ccusage-0.8.0.tar.gz` from the
+Download `plasmoid-ccusage-0.9.0.tar.gz` from the
 [releases page](https://github.com/sandvagg/plasmoid-ccusage/releases), then:
 
 ```bash
-tar -xzf plasmoid-ccusage-0.8.0.tar.gz
-cd plasmoid-ccusage-0.8.0
+tar -xzf plasmoid-ccusage-0.9.0.tar.gz
+cd plasmoid-ccusage-0.9.0
 
 sha256sum -c checksums.sha256
 ./install.sh --test
@@ -79,10 +80,15 @@ systemctl --user restart plasma-plasmashell.service
 Adding to the panel: right-click the panel → "Add Widgets…" →
 "ccusage Daily Tokens".
 
+`install.sh` also copies the translation catalogs to
+`${XDG_DATA_HOME:-~/.local/share}/locale`, where Plasma looks for them.
+`kpackagetool6 -i .` alone installs the widget but not its translations.
+
 Removing:
 
 ```bash
 kpackagetool6 -t Plasma/Applet -r local.ccusage.daily
+rm -f ~/.local/share/locale/*/LC_MESSAGES/plasma_applet_local.ccusage.daily.mo
 ```
 
 ## Configuration
@@ -148,7 +154,7 @@ English-only sources).
 metadata.json                     KPlugin manifest for Plasma/Applet
 CHANGELOG.md                      release notes
 LICENSE                           MIT
-contents/config/main.xml          refresh interval and period (KConfigXT)
+contents/config/main.xml          refresh interval, period and currency (KConfigXT)
 contents/ui/main.qml              timer, click, ccusage launch, version check
 contents/ui/CompactRepresentation.qml   text in the panel
 contents/ui/FullRepresentation.qml      popup, model bars and timeline
@@ -156,6 +162,8 @@ contents/ui/configGeneral.qml     configuration page
 contents/ui/ccusage.js            pure parsing, series and formatting logic
 tests/ccusage.test.mjs            logic tests on node:test
 tests/live.test.mjs               live contract tests (skipped without ccusage)
+translations/                     translation sources (JSON) and build script
+locale/                           compiled .mo catalogs installed by install.sh
 extras/ccusage-live               optional terminal live mode for ccusage
 install.sh                        installation and update
 checksums.sha256                  checksums of the package files
