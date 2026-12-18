@@ -266,9 +266,8 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 4
 
-                RowLayout {
+                Item {
                     anchors.fill: parent
-                    spacing: 1
                     visible: page.bars.length > 0
 
                     Repeater {
@@ -277,8 +276,12 @@ Item {
                         delegate: ColumnLayout {
                             id: barSlot
                             required property var modelData
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
+                            required property int index
+                            readonly property real step: parent.width / Math.max(1, page.bars.length)
+                            x: index * step
+                            y: 0
+                            width: Math.max(1, step - 1)
+                            height: parent.height
                             spacing: 2
 
                             Item {
