@@ -46,12 +46,12 @@ ccusage --version
 
 ### From a release
 
-Download `plasmoid-ccusage-0.7.1.tar.gz` from the
+Download `plasmoid-ccusage-0.8.0.tar.gz` from the
 [releases page](https://github.com/sandvagg/plasmoid-ccusage/releases), then:
 
 ```bash
-tar -xzf plasmoid-ccusage-0.7.1.tar.gz
-cd plasmoid-ccusage-0.7.1
+tar -xzf plasmoid-ccusage-0.8.0.tar.gz
+cd plasmoid-ccusage-0.8.0
 
 sha256sum -c checksums.sha256
 ./install.sh --test
@@ -92,8 +92,8 @@ default), reporting period and currency symbol. The period can also be switched
 from the popup: Day, Week or Month.
 
 Costs are not converted: the widget only shows the configured currency symbol
-before the value reported by ccusage (`$` by default; set `₽`, `€` or another
-symbol to match your provider).
+before the value reported by ccusage. Choose US dollar (`$`), Euro (`€`) or
+Russian ruble (`₽`) in the widget settings to match your provider.
 
 Each period maps to one ccusage command (`daily`, `weekly` or `monthly` with
 `--last 1`), so switching costs one process launch. The timeline uses

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-18
+
+### Changed
+
+- The currency symbol setting is now a selector with US dollar (`$`), Euro
+  (`€`) and Russian ruble (`₽`) presets instead of a free-text field.
+
 ## [0.7.1] - 2026-12-18
 
 ### Fixed
@@ -114,6 +121,7 @@ No widget behaviour changed in this release.
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.8.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.6.0...v0.6.1

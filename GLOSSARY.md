@@ -59,9 +59,9 @@ sums across all models for the period; used for the bars in the popup.
 
 **Cost**:
 The value of the `totalCost` field. ccusage does not report a currency and the
-widget does not convert it; the symbol shown before the value is configured in
-the widget settings (`$` by default, for example `₽`). For models without a
-price the cost is understated, and ccusage reports their list in
+widget does not convert it; the symbol shown before the value is selected in
+the widget settings (US dollar `$`, Euro `€` or Russian ruble `₽`). For models
+without a price the cost is understated, and ccusage reports their list in
 `totals.unpricedModels`.
 
 **Compact representation**:

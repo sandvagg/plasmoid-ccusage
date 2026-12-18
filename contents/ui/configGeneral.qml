@@ -1,5 +1,5 @@
 /*
-    Configuration page: refresh interval, reporting period and currency symbol.
+    Configuration page: refresh interval, reporting period and currency.
 */
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -12,7 +12,7 @@ KCMUtils.SimpleKCM {
     property int cfg_refreshIntervalDefault: 30
     property string cfg_period: "day"
     property string cfg_periodDefault: "day"
-    property alias cfg_currencySymbol: currencyField.text
+    property string cfg_currencySymbol: "$"
     property string cfg_currencySymbolDefault: "$"
 
     Kirigami.FormLayout {
@@ -40,15 +40,28 @@ KCMUtils.SimpleKCM {
             onActivated: cfg_period = currentValue
         }
 
-        QQC2.TextField {
-            id: currencyField
-            Kirigami.FormData.label: "Currency symbol:"
-            placeholderText: "$"
+        QQC2.ComboBox {
+            id: currencyBox
+            Kirigami.FormData.label: "Currency:"
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: "US dollar ($)", value: "$" },
+                { text: "Euro (€)", value: "€" },
+                { text: "Russian ruble (₽)", value: "₽" }
+            ]
 
-            // Keep a usable symbol when an older config has no value yet.
-            Component.onCompleted: if (text.length === 0) {
-                text = "$";
+            // Fall back to the dollar if an older config stored a symbol that
+            // is not one of the presets.
+            Component.onCompleted: {
+                var index = indexOfValue(cfg_currencySymbol);
+                if (index < 0) {
+                    cfg_currencySymbol = "$";
+                    index = 0;
+                }
+                currentIndex = index;
             }
+            onActivated: cfg_currencySymbol = currentValue
         }
     }
 }
