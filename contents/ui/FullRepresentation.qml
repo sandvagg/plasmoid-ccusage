@@ -48,12 +48,15 @@ Item {
     }
 
     implicitWidth: Kirigami.Units.gridUnit * 26
-    implicitHeight: layout.implicitHeight + Kirigami.Units.largeSpacing * 2
+    // The popup keeps the same height for Day, Week and Month so switching tabs
+    // does not move the header and the whole text block. The timeline area stays
+    // reserved for Day with a short explanation.
+    readonly property int stableHeight: Kirigami.Units.gridUnit * 29
+    implicitHeight: Math.max(stableHeight, layout.implicitHeight + Kirigami.Units.largeSpacing * 2)
 
     // The popup remembers its size in the applet config and stops following the
     // content afterwards. Pinning the layout hints to the content makes the
-    // popup grow and shrink with the selected period, so the timeline is never
-    // clipped by a size saved by an older version.
+    // popup follow the stable height instead of a size saved by an older version.
     Layout.minimumWidth: implicitWidth
     Layout.maximumWidth: implicitWidth
     Layout.minimumHeight: implicitHeight
@@ -232,24 +235,28 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing
-            visible: page.period !== "day"
             spacing: Kirigami.Units.smallSpacing
 
             RowLayout {
                 Layout.fillWidth: true
+                Layout.minimumHeight: Math.max(perDayLabel.implicitHeight, tokensButton.implicitHeight)
 
                 PlasmaComponents3.Label {
+                    id: perDayLabel
                     Layout.fillWidth: true
                     text: "Per day"
                     font.bold: true
                 }
                 PlasmaComponents3.Button {
+                    id: tokensButton
+                    visible: page.period !== "day"
                     text: "Tokens"
                     checkable: true
                     checked: page.measure === "tokens"
                     onClicked: page.measure = "tokens"
                 }
                 PlasmaComponents3.Button {
+                    visible: page.period !== "day"
                     text: "Cost"
                     checkable: true
                     checked: page.measure === "cost"
@@ -260,11 +267,11 @@ Item {
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 4
-                visible: page.bars.length > 0
 
                 RowLayout {
                     anchors.fill: parent
                     spacing: 1
+                    visible: page.period !== "day" && page.bars.length > 0
 
                     Repeater {
                         model: page.bars
@@ -324,16 +331,21 @@ Item {
                         }
                     }
                 }
-            }
 
-            PlasmaComponents3.Label {
-                Layout.fillWidth: true
-                visible: page.bars.length === 0
-                text: page.series && page.series.error
-                    ? page.series.error
-                    : "Waiting for ccusage data..."
-                opacity: 0.7
-                font: Kirigami.Theme.smallFont
+                PlasmaComponents3.Label {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    visible: page.period === "day" || page.bars.length === 0
+                    text: page.period === "day"
+                        ? "Hourly breakdown is not available for today."
+                        : (page.series && page.series.error
+                            ? page.series.error
+                            : "Waiting for ccusage data...")
+                    opacity: 0.6
+                    font: Kirigami.Theme.smallFont
+                }
             }
         }
 

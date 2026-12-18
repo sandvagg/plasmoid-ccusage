@@ -15,7 +15,7 @@
         "Icon": "office-chart-bar",
         "Category": "System Information",
         "License": "MIT",
-        "Version": "0.5.0",
+        "Version": "0.5.1",
         "Authors": [
             {
                 "Name": "plasmoid-ccusage contributors"

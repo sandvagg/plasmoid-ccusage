@@ -44,11 +44,11 @@ ccusage --version
 
 ### From a release
 
-Download `plasmoid-ccusage-0.5.0.tar.gz` from the
+Download `plasmoid-ccusage-0.5.1.tar.gz` from the
 [releases page](https://github.com/sandvagg/plasmoid-ccusage/releases), then:
 
 ```bash
-tar -xzf plasmoid-ccusage-0.5.0.tar.gz
+tar -xzf plasmoid-ccusage-0.5.1.tar.gz
 cd plasmoid-ccusage-0.5.0
 
 sha256sum -c checksums.sha256
