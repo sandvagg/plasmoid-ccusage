@@ -105,6 +105,14 @@ test("parseReport prefers the aggregated row over a per-source row", () => {
     assert.equal(result.models.length, 1);
 });
 
+test("formatCost puts the configured symbol before the amount", () => {
+    assert.equal(ccusage.formatCost(12.3, "$"), "$12.30");
+    assert.equal(ccusage.formatCost(50.5, "₽"), "₽50.50");
+    assert.equal(ccusage.formatCost(0, "₽"), "₽0.00");
+    assert.equal(ccusage.formatCost(5, ""), "$5.00");
+    assert.equal(ccusage.formatCost(null, "€"), "€0.00");
+});
+
 test("formatTokens abbreviates large numbers to k and M", () => {
     assert.equal(ccusage.formatTokens(0), "0");
     assert.equal(ccusage.formatTokens(999), "999");

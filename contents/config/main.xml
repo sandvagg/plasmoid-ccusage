@@ -16,5 +16,9 @@
       <label>Reporting period: day, week or month</label>
       <default>day</default>
     </entry>
+    <entry name="currencySymbol" type="String">
+      <label>Symbol shown before costs</label>
+      <default>$</default>
+    </entry>
   </group>
 </kcfg>

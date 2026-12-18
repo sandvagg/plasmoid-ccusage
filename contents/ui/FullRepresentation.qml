@@ -15,6 +15,7 @@ Item {
     property var series: null
     property date lastUpdated: new Date(0)
     property string period: "day"
+    property string currencySymbol: "$"
     property bool stale: false
     property string lastError: ""
     property string versionWarning: ""
@@ -67,7 +68,7 @@ Item {
     }
 
     function costText(value) {
-        return "$" + Number(value || 0).toFixed(2);
+        return Ccusage.formatCost(value, page.currencySymbol);
     }
 
     function measureText(value) {

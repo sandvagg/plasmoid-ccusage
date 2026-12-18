@@ -58,8 +58,11 @@ The ratio of the sum of token components of one model to the sum of the same
 sums across all models for the period; used for the bars in the popup.
 
 **Cost**:
-The value of the `totalCost` field in USD. For models without a price the cost
-is understated, and ccusage reports their list in `totals.unpricedModels`.
+The value of the `totalCost` field. ccusage does not report a currency and the
+widget does not convert it; the symbol shown before the value is configured in
+the widget settings (`$` by default, for example `₽`). For models without a
+price the cost is understated, and ccusage reports their list in
+`totals.unpricedModels`.
 
 **Compact representation**:
 The widget text in the panel, for example `Tokens: 4.2k`.

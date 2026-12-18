@@ -46,12 +46,12 @@ ccusage --version
 
 ### From a release
 
-Download `plasmoid-ccusage-0.6.1.tar.gz` from the
+Download `plasmoid-ccusage-0.7.0.tar.gz` from the
 [releases page](https://github.com/sandvagg/plasmoid-ccusage/releases), then:
 
 ```bash
-tar -xzf plasmoid-ccusage-0.6.1.tar.gz
-cd plasmoid-ccusage-0.6.1
+tar -xzf plasmoid-ccusage-0.7.0.tar.gz
+cd plasmoid-ccusage-0.7.0
 
 sha256sum -c checksums.sha256
 ./install.sh --test
@@ -88,8 +88,12 @@ kpackagetool6 -t Plasma/Applet -r local.ccusage.daily
 ## Configuration
 
 Right-click the widget → "Configure Widget…" → refresh interval (30 seconds by
-default) and reporting period. The period can also be switched from the popup:
-Day, Week or Month.
+default), reporting period and currency symbol. The period can also be switched
+from the popup: Day, Week or Month.
+
+Costs are not converted: the widget only shows the configured currency symbol
+before the value reported by ccusage (`$` by default; set `₽`, `€` or another
+symbol to match your provider).
 
 Each period maps to one ccusage command (`daily`, `weekly` or `monthly` with
 `--last 1`), so switching costs one process launch. The timeline uses

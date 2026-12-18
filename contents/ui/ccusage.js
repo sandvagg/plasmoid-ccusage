@@ -335,6 +335,13 @@ function parseReport(jsonText, period, todayIso) {
     return report;
 }
 
+function formatCost(value, symbol) {
+    var prefix = symbol === undefined || symbol === null || symbol === ""
+        ? "$"
+        : String(symbol);
+    return prefix + numberOf(value).toFixed(2);
+}
+
 function formatTokens(value) {
     var n = Math.round(numberOf(value));
     if (n < 1000) {
@@ -389,6 +396,7 @@ if (typeof module !== "undefined" && module.exports) {
         PERIODS: PERIODS,
         parseReport: parseReport,
         formatTokens: formatTokens,
+        formatCost: formatCost,
         modelShares: modelShares,
         commandForPeriod: commandForPeriod,
         periodLabel: periodLabel,

@@ -85,6 +85,7 @@ PlasmoidItem {
         series: root.series
         lastUpdated: root.lastUpdated
         period: root.period
+        currencySymbol: String(Plasmoid.configuration.currencySymbol || "$")
         stale: root.stale
         lastError: root.lastError
         versionWarning: root.versionWarning
