@@ -19,8 +19,10 @@ does the parsing and pricing, the widget only displays the numbers.
   current week starting on Monday, the current calendar month.
 - The panel shows total tokens; the popup adds Input / Output / Cache read /
   Cache write / Cost and the share of each model.
-- For Week and Month the popup plots a per-day timeline, switchable between
-  tokens and cost. Missing days are zero-filled and future days are dimmed.
+- The popup plots a per-day timeline: the rolling last 7 days for Day, the
+  calendar week for Week and the calendar month for Month. It is switchable
+  between tokens and cost; missing days are zero-filled and future days are
+  dimmed.
 - Works offline: ccusage runs with `-O` and the widget makes no network requests.
 - Configurable refresh interval (30 seconds by default). Opening the popup,
   clicking the widget and the refresh button fetch immediately.
@@ -44,12 +46,12 @@ ccusage --version
 
 ### From a release
 
-Download `plasmoid-ccusage-0.5.1.tar.gz` from the
+Download `plasmoid-ccusage-0.6.0.tar.gz` from the
 [releases page](https://github.com/sandvagg/plasmoid-ccusage/releases), then:
 
 ```bash
-tar -xzf plasmoid-ccusage-0.5.1.tar.gz
-cd plasmoid-ccusage-0.5.0
+tar -xzf plasmoid-ccusage-0.6.0.tar.gz
+cd plasmoid-ccusage-0.6.0
 
 sha256sum -c checksums.sha256
 ./install.sh --test
@@ -90,9 +92,9 @@ default) and reporting period. The period can also be switched from the popup:
 Day, Week or Month.
 
 Each period maps to one ccusage command (`daily`, `weekly` or `monthly` with
-`--last 1`), so switching costs one process launch. The Week and Month timeline
-uses `ccusage daily --last 7` or `--last 31` and is fetched only when the popup
-opens, so the panel timer stays cheap.
+`--last 1`), so switching costs one process launch. The timeline uses
+`ccusage daily --last 7` for Day and Week and `--last 31` for Month, and is
+fetched only when the popup opens, so the panel timer stays cheap.
 
 At startup the widget runs `ccusage --version`. A missing or unrunnable command
 is reported in the popup and the tooltip; a version older than 20.0.0 produces a

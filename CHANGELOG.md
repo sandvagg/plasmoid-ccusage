@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-18
+
+### Added
+
+- The Day tab now shows a compact rolling timeline of the last 7 days with the
+  same tokens/cost toggle as Week and Month. Today is highlighted at the end of
+  the series.
+
 ## [0.5.1] - 2026-12-18
 
 ### Fixed
@@ -83,6 +91,7 @@ No widget behaviour changed in this release.
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.6.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.3.0...v0.4.0

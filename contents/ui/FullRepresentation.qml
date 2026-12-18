@@ -76,7 +76,7 @@ Item {
 
     function axisLabel(point, last) {
         var day = Number(String(point.date).slice(8, 10));
-        if (page.period === "week") {
+        if (page.period === "day" || page.period === "week") {
             return Qt.formatDate(new Date(point.date + "T00:00:00"), "ddd");
         }
         // A month has up to 31 bars, so only a few day numbers fit.
@@ -244,19 +244,17 @@ Item {
                 PlasmaComponents3.Label {
                     id: perDayLabel
                     Layout.fillWidth: true
-                    text: "Per day"
+                    text: page.period === "day" ? "Last 7 days" : "Per day"
                     font.bold: true
                 }
                 PlasmaComponents3.Button {
                     id: tokensButton
-                    visible: page.period !== "day"
                     text: "Tokens"
                     checkable: true
                     checked: page.measure === "tokens"
                     onClicked: page.measure = "tokens"
                 }
                 PlasmaComponents3.Button {
-                    visible: page.period !== "day"
                     text: "Cost"
                     checkable: true
                     checked: page.measure === "cost"
@@ -271,7 +269,7 @@ Item {
                 RowLayout {
                     anchors.fill: parent
                     spacing: 1
-                    visible: page.period !== "day" && page.bars.length > 0
+                    visible: page.bars.length > 0
 
                     Repeater {
                         model: page.bars
@@ -337,12 +335,10 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    visible: page.period === "day" || page.bars.length === 0
-                    text: page.period === "day"
-                        ? "Hourly breakdown is not available for today."
-                        : (page.series && page.series.error
-                            ? page.series.error
-                            : "Waiting for ccusage data...")
+                    visible: page.bars.length === 0
+                    text: page.series && page.series.error
+                        ? page.series.error
+                        : "Waiting for ccusage data..."
                     opacity: 0.6
                     font: Kirigami.Theme.smallFont
                 }

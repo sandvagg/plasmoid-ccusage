@@ -377,13 +377,33 @@ test("buildSeries prefers the aggregated row and sums per-source rows otherwise"
     assert.equal(series.points[1].cost, 0.5);
 });
 
-test("buildSeries has no timeline for the day mode", () => {
-    const series = ccusage.buildSeries(JSON.stringify({ daily: [seriesRow(today, 10, 1)] }), "day", today);
+test("buildSeries covers the rolling last seven days for the day mode", () => {
+    const rows = [
+        seriesRow("2026-11-02", 999, 9.99),
+        seriesRow("2026-11-03", 10, 1),
+        seriesRow("2026-11-09", 50, 5),
+    ];
+
+    const series = ccusage.buildSeries(JSON.stringify({ daily: rows }), "day", "2026-11-09");
 
     assert.equal(series.ok, true);
     assert.equal(series.mode, "day");
-    assert.deepEqual(series.points, []);
-    assert.equal(series.totalTokens, 0);
+    assert.deepEqual(
+        series.points.map((point) => [point.date, point.tokens, point.cost]),
+        [
+            ["2026-11-03", 10, 1],
+            ["2026-11-04", 0, 0],
+            ["2026-11-05", 0, 0],
+            ["2026-11-06", 0, 0],
+            ["2026-11-07", 0, 0],
+            ["2026-11-08", 0, 0],
+            ["2026-11-09", 50, 5],
+        ],
+    );
+    assert.ok(series.points.every((point) => point.future === false));
+    assert.equal(series.maxTokens, 50);
+    assert.equal(series.totalTokens, 60);
+    assert.equal(series.totalCost, 6);
 });
 
 test("buildSeries reports bad input and tolerates a missing daily section", () => {
@@ -403,11 +423,11 @@ test("buildSeries reports bad input and tolerates a missing daily section", () =
     assert.equal(missing.maxTokens, 0);
 });
 
-test("seriesCommandForPeriod maps week and month to a daily report", () => {
+test("seriesCommandForPeriod maps every period to a daily report", () => {
+    assert.equal(ccusage.seriesCommandForPeriod("day"), "ccusage daily --json --last 7 -O");
     assert.equal(ccusage.seriesCommandForPeriod("week"), "ccusage daily --json --last 7 -O");
     assert.equal(ccusage.seriesCommandForPeriod("month"), "ccusage daily --json --last 31 -O");
-    assert.equal(ccusage.seriesCommandForPeriod("day"), "");
-    assert.equal(ccusage.seriesCommandForPeriod("quarter"), "");
+    assert.equal(ccusage.seriesCommandForPeriod("quarter"), "ccusage daily --json --last 7 -O");
 });
 
 test("parseVersion extracts a semantic version from the CLI output", () => {

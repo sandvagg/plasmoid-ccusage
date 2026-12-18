@@ -102,8 +102,8 @@ function runSeries(period) {
     );
 }
 
-for (const period of ["week", "month"]) {
-    test(`live ccusage ${period} timeline covers the calendar period`, { skip }, () => {
+for (const period of ["day", "week", "month"]) {
+    test(`live ccusage ${period} timeline covers the period`, { skip }, () => {
         const raw = runSeries(period);
         const series = ccusage.buildSeries(JSON.stringify(raw), period, localDate());
 
@@ -118,11 +118,17 @@ for (const period of ["week", "month"]) {
         if (period === "week") {
             assert.equal(new Date(`${dates[0]}T00:00:00Z`).getUTCDay(), 1);
             assert.equal(dates.length, 7);
-        } else {
+        } else if (period === "month") {
             const first = new Date(`${dates[0]}T00:00:00Z`);
             const last = new Date(`${dates[dates.length - 1]}T00:00:00Z`);
             assert.equal(last.getUTCMonth(), first.getUTCMonth());
             assert.equal(dates[0].slice(0, 7), localDate().slice(0, 7));
+        } else {
+            assert.equal(dates.length, 7);
+            assert.equal(dates[6], localDate());
+            const span = new Date(`${dates[6]}T00:00:00Z`) - new Date(`${dates[0]}T00:00:00Z`);
+            assert.equal(span, 6 * 24 * 60 * 60 * 1000);
+            assert.ok(series.points.every((point) => point.future === false));
         }
 
         const byDate = new Map(series.points.map((point) => [point.date, point]));

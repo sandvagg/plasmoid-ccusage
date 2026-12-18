@@ -166,12 +166,6 @@ PlasmoidItem {
 
     function refreshSeries() {
         var mode = root.period;
-        if (mode === "day") {
-            // The daily report has no hourly breakdown, so there is nothing to
-            // plot and no command to run.
-            root.series = Ccusage.buildSeries("{}", mode, Qt.formatDate(new Date(), "yyyy-MM-dd"));
-            return;
-        }
         if (root.seriesBusy) {
             root.seriesPending = true;
             return;

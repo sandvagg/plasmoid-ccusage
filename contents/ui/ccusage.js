@@ -28,9 +28,10 @@ var LABELS = {
     month: "this month",
 };
 
-// The timeline is built from the daily report: ccusage has no hourly breakdown,
-// so the day mode has no series and needs no command.
+// The timeline is built from the daily report: Day shows a rolling last 7 days,
+// Week the current calendar week and Month the current calendar month.
 var SERIES_COMMANDS = {
+    day: "ccusage daily --json --last 7 -O",
     week: "ccusage daily --json --last 7 -O",
     month: "ccusage daily --json --last 31 -O",
 };
@@ -74,8 +75,7 @@ function periodLabel(period) {
 }
 
 function seriesCommandForPeriod(period) {
-    var mode = normalizePeriod(period);
-    return mode === "day" ? "" : SERIES_COMMANDS[mode];
+    return SERIES_COMMANDS[normalizePeriod(period)];
 }
 
 function emptySeries(mode, error) {
@@ -118,6 +118,10 @@ function seriesRange(period, todayIso) {
     if (!isFinite(today)) {
         return null;
     }
+    if (mode === "day") {
+        // Rolling window: today and the six days before it.
+        return { from: today - 6 * DAY_MS, to: today };
+    }
     if (mode === "week") {
         // Monday is the first day of the week.
         var weekday = new Date(today).getUTCDay();
@@ -136,9 +140,6 @@ function seriesRange(period, todayIso) {
 
 function buildSeries(jsonText, period, todayIso) {
     var mode = normalizePeriod(period);
-    if (mode === "day") {
-        return emptySeries(mode, null);
-    }
     if (typeof jsonText !== "string" || jsonText.trim() === "") {
         return emptySeries(mode, "ccusage returned no data");
     }
