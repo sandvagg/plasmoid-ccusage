@@ -376,14 +376,20 @@ function parseReport(jsonText, period, todayIso) {
     return report;
 }
 
-function formatCost(value, symbol) {
-    var prefix = symbol === undefined || symbol === null || symbol === ""
-        ? "$"
-        : String(symbol);
-    return prefix + numberOf(value).toFixed(2);
+function formatAmount(value, decimals, separator) {
+    var sep = separator === undefined || separator === null || separator === ""
+        ? "."
+        : String(separator);
+    var digits = typeof decimals === "number" && isFinite(decimals) && decimals >= 0
+        ? Math.floor(decimals)
+        : 2;
+    return numberOf(value).toFixed(digits).replace(".", sep);
 }
 
-function formatTokens(value) {
+function formatTokens(value, separator) {
+    var sep = separator === undefined || separator === null || separator === ""
+        ? "."
+        : String(separator);
     var n = Math.round(numberOf(value));
     if (n < 1000) {
         return String(n);
@@ -391,11 +397,36 @@ function formatTokens(value) {
 
     var scaled = n / 1000;
     if (scaled < 999.95) {
-        return trimZero(scaled.toFixed(1)) + "k";
+        return trimZero(scaled.toFixed(1)).replace(".", sep) + "k";
     }
 
     scaled = n / 1000000;
-    return trimZero(scaled.toFixed(1)) + "M";
+    return trimZero(scaled.toFixed(1)).replace(".", sep) + "M";
+}
+
+// Pick evenly spaced axis ticks (indices into a date series) including the
+// first and last item, so labels never collide on a 28-31 day month.
+function axisTickIndices(count, maxTicks) {
+    var n = Math.max(0, Math.floor(numberOf(count)));
+    var max = Math.max(2, Math.floor(numberOf(maxTicks) || 5));
+    if (n <= 0) {
+        return [];
+    }
+    if (n <= max) {
+        var all = [];
+        for (var i = 0; i < n; i++) {
+            all.push(i);
+        }
+        return all;
+    }
+    var ticks = [];
+    for (var t = 0; t < max; t++) {
+        var index = Math.round((t * (n - 1)) / (max - 1));
+        if (ticks.length === 0 || ticks[ticks.length - 1] !== index) {
+            ticks.push(index);
+        }
+    }
+    return ticks;
 }
 
 function trimZero(text) {
@@ -437,7 +468,7 @@ if (typeof module !== "undefined" && module.exports) {
         PERIODS: PERIODS,
         parseReport: parseReport,
         formatTokens: formatTokens,
-        formatCost: formatCost,
+        formatAmount: formatAmount,
         promptTokens: promptTokens,
         cacheHit: cacheHit,
         modelShares: modelShares,
@@ -449,6 +480,7 @@ if (typeof module !== "undefined" && module.exports) {
         errorReport: errorReport,
         seriesCommandForPeriod: seriesCommandForPeriod,
         buildSeries: buildSeries,
+        axisTickIndices: axisTickIndices,
         MINIMUM_VERSION: MINIMUM_VERSION,
     };
 }

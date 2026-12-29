@@ -105,12 +105,12 @@ test("parseReport prefers the aggregated row over a per-source row", () => {
     assert.equal(result.models.length, 1);
 });
 
-test("formatCost puts the configured symbol before the amount", () => {
-    assert.equal(ccusage.formatCost(12.3, "$"), "$12.30");
-    assert.equal(ccusage.formatCost(50.5, "₽"), "₽50.50");
-    assert.equal(ccusage.formatCost(0, "₽"), "₽0.00");
-    assert.equal(ccusage.formatCost(5, ""), "$5.00");
-    assert.equal(ccusage.formatCost(null, "€"), "€0.00");
+test("formatAmount uses the requested precision and decimal separator", () => {
+    assert.equal(ccusage.formatAmount(12.3, 2), "12.30");
+    assert.equal(ccusage.formatAmount(50.5, 2, ","), "50,50");
+    assert.equal(ccusage.formatAmount(98.74, 1, ","), "98,7");
+    assert.equal(ccusage.formatAmount(0, 2, ","), "0,00");
+    assert.equal(ccusage.formatAmount(null, 2), "0.00");
 });
 
 test("cacheHit computes the prompt cache share and handles zero prompts", () => {
@@ -131,6 +131,18 @@ test("formatTokens abbreviates large numbers to k and M", () => {
     assert.equal(ccusage.formatTokens(999999), "1M");
     assert.equal(ccusage.formatTokens(1000000), "1M");
     assert.equal(ccusage.formatTokens(1234567), "1.2M");
+    assert.equal(ccusage.formatTokens(4200, ","), "4,2k");
+    assert.equal(ccusage.formatTokens(1234567, ","), "1,2M");
+    assert.equal(ccusage.formatTokens(1000, ","), "1k");
+});
+
+test("axisTickIndices spreads month labels and keeps the last day", () => {
+    assert.deepEqual(ccusage.axisTickIndices(31, 5), [0, 8, 15, 23, 30]);
+    assert.deepEqual(ccusage.axisTickIndices(30, 5), [0, 7, 15, 22, 29]);
+    assert.deepEqual(ccusage.axisTickIndices(28, 5), [0, 7, 14, 20, 27]);
+    assert.deepEqual(ccusage.axisTickIndices(7, 7), [0, 1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(ccusage.axisTickIndices(7, 5), [0, 2, 3, 5, 6]);
+    assert.deepEqual(ccusage.axisTickIndices(0, 5), []);
 });
 
 test("modelShares computes token percentages per model and sorts them", () => {

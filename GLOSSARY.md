@@ -57,12 +57,14 @@ _Avoid_: sum of components
 The ratio of the sum of token components of one model to the sum of the same
 sums across all models for the period; used for the bars in the popup.
 
-**Cache hit**:
+**Cache hit share**:
 The share of prompt tokens served from cache:
 `cacheReadTokens / (inputTokens + cacheReadTokens + cacheCreationTokens)`,
 rounded to one decimal. Cache writes count as misses in the denominator. When
 there are no prompt tokens the value is undefined and shown as `—`; no money
-savings estimate is made.
+savings estimate is made. On the timeline it is plotted on a fixed 0–100%
+scale, with a 100% reference line and a dash at the baseline for days without
+prompt tokens.
 
 **Cost**:
 The value of the `totalCost` field. ccusage does not report a currency and the
