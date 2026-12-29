@@ -178,7 +178,10 @@ Item {
             if (parts.length >= 2) {
                 var monthDate = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
                 if (!isNaN(monthDate.getTime())) {
-                    return page.capitalize(monthDate.toLocaleDateString(Qt.locale(), "MMMM yyyy"));
+                    // Month names in the period line are standalone text and
+                    // need the nominative form, not the date/genitive form.
+                    return page.capitalize(Qt.locale().standaloneMonthName(
+                        monthDate.getMonth(), Locale.LongFormat)) + " " + monthDate.getFullYear();
                 }
             }
         }
