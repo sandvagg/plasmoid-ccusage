@@ -32,15 +32,24 @@ Item {
         if (!current || !Array.isArray(current.points) || current.points.length === 0) {
             return [];
         }
-        var max = Number(page.measure === "cost" ? current.maxCost : current.maxTokens) || 0;
+        var measure = page.measure;
+        var max = Number(measure === "cost" ? current.maxCost : current.maxTokens) || 0;
         var today = Qt.formatDate(new Date(), "yyyy-MM-dd");
         var last = current.points[current.points.length - 1].date;
         return current.points.map(function (point) {
-            var value = Number(page.measure === "cost" ? point.cost : point.tokens) || 0;
+            var value;
+            var factor;
+            if (measure === "cache") {
+                value = Ccusage.cacheHit(point);
+                factor = value === null ? 0 : value / 100;
+            } else {
+                value = Number(measure === "cost" ? point.cost : point.tokens) || 0;
+                factor = max > 0 ? value / max : 0;
+            }
             return {
                 date: point.date,
                 value: value,
-                factor: max > 0 ? value / max : 0,
+                factor: factor,
                 future: !!point.future,
                 today: point.date === today,
                 label: page.axisLabel(point, last),
@@ -50,9 +59,8 @@ Item {
 
     implicitWidth: Kirigami.Units.gridUnit * 26
     // The popup keeps the same height for Day, Week and Month so switching tabs
-    // does not move the header and the whole text block. The timeline area stays
-    // reserved for Day with a short explanation.
-    readonly property int stableHeight: Kirigami.Units.gridUnit * 29
+    // does not move the header and the whole text block.
+    readonly property int stableHeight: Kirigami.Units.gridUnit * 32
     implicitHeight: Math.max(stableHeight, layout.implicitHeight + Kirigami.Units.largeSpacing * 2)
 
     // The popup remembers its size in the applet config and stops following the
@@ -72,7 +80,20 @@ Item {
     }
 
     function measureText(value) {
+        if (page.measure === "cache") {
+            return value === null || value === undefined ? "—" : Number(value).toFixed(1) + "%";
+        }
         return page.measure === "cost" ? page.costText(value) : Ccusage.formatTokens(value);
+    }
+
+    function cacheHitText(item) {
+        var percent = Ccusage.cacheHit(item);
+        if (percent === null) {
+            return "—";
+        }
+        return percent.toFixed(1) + "% · "
+            + Ccusage.formatTokens(item.cacheReadTokens) + " / "
+            + Ccusage.formatTokens(Ccusage.promptTokens(item));
     }
 
     function periodTitle() {
@@ -247,6 +268,15 @@ Item {
             }
 
             PlasmaComponents3.Label {
+                text: i18nd("plasma_applet_local.ccusage.daily", "Cache hit")
+            }
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                text: page.cacheHitText(page.report)
+                horizontalAlignment: Text.AlignRight
+            }
+
+            PlasmaComponents3.Label {
                 text: i18nd("plasma_applet_local.ccusage.daily", "Cost")
             }
             PlasmaComponents3.Label {
@@ -283,6 +313,12 @@ Item {
                     checkable: true
                     checked: page.measure === "cost"
                     onClicked: page.measure = "cost"
+                }
+                PlasmaComponents3.Button {
+                    text: i18nd("plasma_applet_local.ccusage.daily", "Cache")
+                    checkable: true
+                    checked: page.measure === "cache"
+                    onClicked: page.measure = "cache"
                 }
             }
 
@@ -338,7 +374,8 @@ Item {
                                     hoverEnabled: true
 
                                     PlasmaComponents3.ToolTip {
-                                        visible: parent.containsMouse && barSlot.modelData.value > 0
+                                        visible: parent.containsMouse
+                                            && (page.measure === "cache" || barSlot.modelData.value > 0)
                                         text: barSlot.modelData.date
                                             + " · " + page.measureText(barSlot.modelData.value)
                                     }

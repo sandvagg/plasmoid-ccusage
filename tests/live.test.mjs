@@ -89,6 +89,23 @@ for (const period of ["day", "week", "month"]) {
     });
 }
 
+test("live ccusage cache hit matches the report components", { skip }, () => {
+    const raw = JSON.parse(runReport("day"));
+    const rows = raw.daily;
+    const report = ccusage.parseReport(JSON.stringify(raw), "day", localDate());
+    if (!report.period) {
+        return;
+    }
+
+    const row = rows.find((item) => item.period === report.period);
+    assert.ok(row, `no row for ${report.period}`);
+    const prompt = row.inputTokens + row.cacheReadTokens + row.cacheCreationTokens;
+    const expected = prompt > 0
+        ? Math.round((row.cacheReadTokens / prompt) * 1000) / 10
+        : null;
+    assert.equal(ccusage.cacheHit(report), expected);
+});
+
 function runSeries(period) {
     const command = ccusage.seriesCommandForPeriod(period);
     assert.ok(command, `${period} must have a series command`);

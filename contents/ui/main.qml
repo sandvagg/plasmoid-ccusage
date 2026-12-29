@@ -116,6 +116,12 @@ PlasmoidItem {
         var text = root.report.ok
             ? i18nd("plasma_applet_local.ccusage.daily", "%1 tokens", Ccusage.formatTokens(root.report.totalTokens))
             : (root.report.error || i18nd("plasma_applet_local.ccusage.daily", "No data"));
+        if (root.report.ok) {
+            var percent = Ccusage.cacheHit(root.report);
+            if (percent !== null) {
+                text += i18nd("plasma_applet_local.ccusage.daily", " · %1% cache hit", percent.toFixed(1));
+            }
+        }
         if (root.stale) {
             text += i18nd("plasma_applet_local.ccusage.daily", " (stale since %1)", Qt.formatTime(root.lastUpdated, "HH:mm:ss"));
         }

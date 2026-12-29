@@ -46,5 +46,8 @@
   "Wed": "Mié",
   "Thu": "Jue",
   "Fri": "Vie",
-  "Sat": "Sáb"
+  "Sat": "Sáb",
+  "Cache hit": "Aciertos de caché",
+  "Cache": "Caché",
+  " · %1% cache hit": " · %1% aciertos de caché"
 }

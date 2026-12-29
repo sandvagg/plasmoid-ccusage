@@ -169,7 +169,14 @@ function buildSeries(jsonText, period, todayIso) {
             continue;
         }
         if (!byDate[row.period]) {
-            byDate[row.period] = { all: null, tokens: 0, cost: 0 };
+            byDate[row.period] = {
+                all: null,
+                tokens: 0,
+                cost: 0,
+                inputTokens: 0,
+                cacheReadTokens: 0,
+                cacheCreationTokens: 0,
+            };
         }
         if (row.agent === "all") {
             if (!byDate[row.period].all) {
@@ -178,6 +185,9 @@ function buildSeries(jsonText, period, todayIso) {
         } else {
             byDate[row.period].tokens += numberOf(row.totalTokens);
             byDate[row.period].cost += numberOf(row.totalCost);
+            byDate[row.period].inputTokens += numberOf(row.inputTokens);
+            byDate[row.period].cacheReadTokens += numberOf(row.cacheReadTokens);
+            byDate[row.period].cacheCreationTokens += numberOf(row.cacheCreationTokens);
         }
     }
 
@@ -192,19 +202,31 @@ function buildSeries(jsonText, period, todayIso) {
         var entry = byDate[date];
         var tokens = 0;
         var cost = 0;
+        var inputTokens = 0;
+        var cacheReadTokens = 0;
+        var cacheCreationTokens = 0;
         if (entry) {
             if (entry.all) {
                 tokens = numberOf(entry.all.totalTokens);
                 cost = numberOf(entry.all.totalCost);
+                inputTokens = numberOf(entry.all.inputTokens);
+                cacheReadTokens = numberOf(entry.all.cacheReadTokens);
+                cacheCreationTokens = numberOf(entry.all.cacheCreationTokens);
             } else {
                 tokens = entry.tokens;
                 cost = entry.cost;
+                inputTokens = entry.inputTokens;
+                cacheReadTokens = entry.cacheReadTokens;
+                cacheCreationTokens = entry.cacheCreationTokens;
             }
         }
         points.push({
             date: date,
             tokens: tokens,
             cost: cost,
+            inputTokens: inputTokens,
+            cacheReadTokens: cacheReadTokens,
+            cacheCreationTokens: cacheCreationTokens,
             future: ms > today,
         });
         maxTokens = Math.max(maxTokens, tokens);
@@ -244,6 +266,25 @@ function emptyReport(date, error) {
 
 function numberOf(value) {
     return typeof value === "number" && isFinite(value) ? value : 0;
+}
+
+function promptTokens(item) {
+    if (!item) {
+        return 0;
+    }
+    return (
+        numberOf(item.inputTokens) +
+        numberOf(item.cacheReadTokens) +
+        numberOf(item.cacheCreationTokens)
+    );
+}
+
+function cacheHit(item) {
+    var prompt = promptTokens(item);
+    if (prompt <= 0) {
+        return null;
+    }
+    return Math.round((numberOf(item.cacheReadTokens) / prompt) * 1000) / 10;
 }
 
 function errorReport(message, period, date) {
@@ -397,6 +438,8 @@ if (typeof module !== "undefined" && module.exports) {
         parseReport: parseReport,
         formatTokens: formatTokens,
         formatCost: formatCost,
+        promptTokens: promptTokens,
+        cacheHit: cacheHit,
         modelShares: modelShares,
         commandForPeriod: commandForPeriod,
         periodLabel: periodLabel,

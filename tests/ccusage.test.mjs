@@ -113,6 +113,16 @@ test("formatCost puts the configured symbol before the amount", () => {
     assert.equal(ccusage.formatCost(null, "€"), "€0.00");
 });
 
+test("cacheHit computes the prompt cache share and handles zero prompts", () => {
+    assert.equal(ccusage.cacheHit({ inputTokens: 1_000_000, cacheReadTokens: 99_000_000, cacheCreationTokens: 0 }), 99);
+    assert.equal(ccusage.cacheHit({ inputTokens: 0, cacheReadTokens: 50, cacheCreationTokens: 50 }), 50);
+    assert.equal(ccusage.cacheHit({ inputTokens: 1, cacheReadTokens: 2, cacheCreationTokens: 0 }), 66.7);
+    assert.equal(ccusage.cacheHit({ inputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 }), null);
+    assert.equal(ccusage.cacheHit(null), null);
+    assert.equal(ccusage.promptTokens({ inputTokens: 10, cacheReadTokens: 20, cacheCreationTokens: 30 }), 60);
+    assert.equal(ccusage.promptTokens(null), 0);
+});
+
 test("formatTokens abbreviates large numbers to k and M", () => {
     assert.equal(ccusage.formatTokens(0), "0");
     assert.equal(ccusage.formatTokens(999), "999");
@@ -279,14 +289,14 @@ test("parseReport keeps totalTokens authoritative when components do not add up"
     assert.equal(result.inputTokens + result.outputTokens, 20);
 });
 
-function seriesRow(period, totalTokens, totalCost = 0, agent = "all") {
+function seriesRow(period, totalTokens, totalCost = 0, agent = "all", cache = {}) {
     return {
         period,
         agent,
-        inputTokens: 0,
-        outputTokens: 0,
-        cacheCreationTokens: 0,
-        cacheReadTokens: 0,
+        inputTokens: cache.inputTokens || 0,
+        outputTokens: cache.outputTokens || 0,
+        cacheCreationTokens: cache.cacheCreationTokens || 0,
+        cacheReadTokens: cache.cacheReadTokens || 0,
         totalTokens,
         totalCost,
         modelBreakdowns: [],
@@ -367,6 +377,31 @@ test("buildSeries handles 31-day months and the year boundary", () => {
     assert.equal(january.points[30].date, "2027-01-31");
     assert.equal(january.points[0].future, false);
     assert.equal(january.points[1].future, true);
+});
+
+test("buildSeries keeps cache components for each day", () => {
+    const rows = [
+        seriesRow("2026-11-09", 150, 1.5, "all", { inputTokens: 10, cacheReadTokens: 90, cacheCreationTokens: 50 }),
+        seriesRow("2026-11-10", 100, 1, "tool-b", { inputTokens: 100, cacheReadTokens: 0 }),
+        seriesRow("2026-11-10", 50, 0.5, "other", { inputTokens: 0, cacheReadTokens: 50 }),
+    ];
+
+    const series = ccusage.buildSeries(JSON.stringify({ daily: rows }), "week", "2026-11-09");
+
+    assert.deepEqual(series.points[0], {
+        date: "2026-11-09",
+        tokens: 150,
+        cost: 1.5,
+        inputTokens: 10,
+        cacheReadTokens: 90,
+        cacheCreationTokens: 50,
+        future: false,
+    });
+    assert.equal(series.points[1].inputTokens, 100);
+    assert.equal(series.points[1].cacheReadTokens, 50);
+    assert.equal(ccusage.cacheHit(series.points[0]), 60);
+    assert.equal(ccusage.cacheHit(series.points[1]), 33.3);
+    assert.equal(ccusage.cacheHit(series.points[2]), null);
 });
 
 test("buildSeries prefers the aggregated row and sums per-source rows otherwise", () => {

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest release. The current series is 0.9.x.
+Security fixes are provided for the latest release. The current series is 0.10.x.
 
 ## Reporting a vulnerability
 

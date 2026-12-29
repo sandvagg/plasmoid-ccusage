@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-29
+
+### Added
+
+- Cache hit share in the popup (`Cache hit` row with cache read and prompt
+  totals) and in the panel tooltip.
+- `Cache` mode on the per-day timeline with a fixed 0–100% scale; days without
+  prompt tokens show no bar and a `—` tooltip.
+- The day series keeps the cache input, read and write components per day.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added
@@ -129,6 +139,7 @@ No widget behaviour changed in this release.
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.10.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.7.0...v0.7.1
