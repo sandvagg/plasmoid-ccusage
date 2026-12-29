@@ -14,6 +14,7 @@ PlasmoidItem {
 
     readonly property int refreshInterval: Math.max(1, Number(Plasmoid.configuration.refreshInterval) || 30)
     readonly property string period: Ccusage.normalizePeriod(String(Plasmoid.configuration.period || "day"))
+    readonly property string decimalSeparator: Number(1.5).toLocaleString(Qt.locale(), "f", 1).charAt(1)
 
     property var report: Ccusage.parseReport('{"daily":[]}', root.period, Qt.formatDate(new Date(), "yyyy-MM-dd"))
     property date lastUpdated: new Date(0)
@@ -55,6 +56,8 @@ PlasmoidItem {
         CompactRepresentation {
             report: root.report
             stale: root.stale
+            hasReport: root.hasReport
+            period: root.period
             onActivated: {
                 root.refresh(true);
                 root.expanded = !root.expanded;
@@ -87,6 +90,9 @@ PlasmoidItem {
         period: root.period
         currencySymbol: String(Plasmoid.configuration.currencySymbol || "$")
         stale: root.stale
+        hasReport: root.hasReport
+        busy: root.busy
+        seriesBusy: root.seriesBusy
         lastError: root.lastError
         versionWarning: root.versionWarning
         onRefreshRequested: function () {
@@ -113,17 +119,18 @@ PlasmoidItem {
         if (root.versionError) {
             return root.versionError;
         }
-        var text = root.report.ok
-            ? i18nd("plasma_applet_local.ccusage.daily", "%1 tokens", Ccusage.formatTokens(root.report.totalTokens))
+        var text = root.report.ok && root.hasReport
+            ? i18nd("plasma_applet_local.ccusage.daily", "%1 tokens", Ccusage.formatTokens(root.report.totalTokens, root.decimalSeparator))
             : (root.report.error || i18nd("plasma_applet_local.ccusage.daily", "No data"));
-        if (root.report.ok) {
+        if (root.report.ok && root.hasReport) {
             var percent = Ccusage.cacheHit(root.report);
             if (percent !== null) {
-                text += i18nd("plasma_applet_local.ccusage.daily", " · %1% cache hit", percent.toFixed(1));
+                var percentText = i18nd("plasma_applet_local.ccusage.daily", "%1%", Ccusage.formatAmount(percent, 1, root.decimalSeparator));
+                text += i18nd("plasma_applet_local.ccusage.daily", " · cache hit share %1", percentText);
             }
         }
         if (root.stale) {
-            text += i18nd("plasma_applet_local.ccusage.daily", " (stale since %1)", Qt.formatTime(root.lastUpdated, "HH:mm:ss"));
+            text += i18nd("plasma_applet_local.ccusage.daily", " (stale since %1)", Qt.formatTime(root.lastUpdated, "HH:mm"));
         }
         return text;
     }
@@ -260,10 +267,13 @@ PlasmoidItem {
 
             var failure = "";
             if (exitCode !== 0) {
-                failure = stderr.trim() || i18nd("plasma_applet_local.ccusage.daily", "ccusage exited with code %1", exitCode);
+                failure = stderr.trim()
+                    ? i18nd("plasma_applet_local.ccusage.daily", "Refresh failed: %1", stderr.trim())
+                    : i18nd("plasma_applet_local.ccusage.daily", "ccusage exited with code %1", exitCode);
             } else if (!parsed.ok) {
-                failure = stderr.trim() || root.localizedError(parsed.error)
-                    || i18nd("plasma_applet_local.ccusage.daily", "ccusage returned no data");
+                failure = stderr.trim()
+                    ? i18nd("plasma_applet_local.ccusage.daily", "Refresh failed: %1", stderr.trim())
+                    : (root.localizedError(parsed.error) || i18nd("plasma_applet_local.ccusage.daily", "ccusage returned no data"));
             }
 
             // The period changed while the command was running: drop this
@@ -333,9 +343,11 @@ PlasmoidItem {
                 root.seriesRequestedDate
             );
             if (!parsed.ok) {
-                parsed.error = String(data["stderr"] || "").trim()
-                    || root.localizedError(parsed.error)
-                    || i18nd("plasma_applet_local.ccusage.daily", "ccusage exited with code %1", Number(data["exit code"]));
+                var seriesStderr = String(data["stderr"] || "").trim();
+                parsed.error = seriesStderr
+                    ? i18nd("plasma_applet_local.ccusage.daily", "Refresh failed: %1", seriesStderr)
+                    : (root.localizedError(parsed.error)
+                        || i18nd("plasma_applet_local.ccusage.daily", "ccusage exited with code %1", Number(data["exit code"])));
             }
 
             // A stale period response is dropped; the pending refresh below

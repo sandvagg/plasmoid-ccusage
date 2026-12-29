@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-29
+
+### Changed
+
+- UX review fixes: clearer cache hit share and cache timeline mode, localized
+  dates and numbers, consistent loading/error/stale states, evenly spaced month
+  axis ticks, pinned footer, clearer settings order and labels.
+- Accessibility: exclusive button groups, keyboard support and dynamic
+  accessible name in the panel, tooltips for bars and truncated model names.
+
 ## [0.10.0] - 2026-12-29
 
 ### Added
@@ -139,6 +149,7 @@ No widget behaviour changed in this release.
   shares.
 - Offline ccusage invocation (`-O`), refresh interval setting and logic tests.
 
+[0.11.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/sandvagg/plasmoid-ccusage/compare/v0.7.1...v0.8.0

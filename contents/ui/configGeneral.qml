@@ -16,13 +16,6 @@ KCMUtils.SimpleKCM {
     property string cfg_currencySymbolDefault: "$"
 
     Kirigami.FormLayout {
-        QQC2.SpinBox {
-            id: intervalSpin
-            Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Refresh interval, s:")
-            from: 1
-            to: 3600
-        }
-
         QQC2.ComboBox {
             id: periodBox
             Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Period:")
@@ -40,28 +33,46 @@ KCMUtils.SimpleKCM {
             onActivated: cfg_period = currentValue
         }
 
-        QQC2.ComboBox {
-            id: currencyBox
-            Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Currency:")
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                { text: i18nd("plasma_applet_local.ccusage.daily", "US dollar ($)"), value: "$" },
-                { text: i18nd("plasma_applet_local.ccusage.daily", "Euro (€)"), value: "€" },
-                { text: i18nd("plasma_applet_local.ccusage.daily", "Russian ruble (₽)"), value: "₽" }
-            ]
+        QQC2.SpinBox {
+            id: intervalSpin
+            Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Refresh interval (s):")
+            from: 1
+            to: 3600
+        }
 
-            // Fall back to the dollar if an older config stored a symbol that
-            // is not one of the presets.
-            Component.onCompleted: {
-                var index = indexOfValue(cfg_currencySymbol);
-                if (index < 0) {
-                    cfg_currencySymbol = "$";
-                    index = 0;
+        ColumnLayout {
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.FormData.label: i18nd("plasma_applet_local.ccusage.daily", "Currency symbol:")
+
+            QQC2.ComboBox {
+                id: currencyBox
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+                textRole: "text"
+                valueRole: "value"
+                model: [
+                    { text: i18nd("plasma_applet_local.ccusage.daily", "US dollar ($)"), value: "$" },
+                    { text: i18nd("plasma_applet_local.ccusage.daily", "Euro (€)"), value: "€" },
+                    { text: i18nd("plasma_applet_local.ccusage.daily", "Russian ruble (₽)"), value: "₽" }
+                ]
+
+                // Fall back to the dollar if an older config stored a symbol that
+                // is not one of the presets.
+                Component.onCompleted: {
+                    var index = indexOfValue(cfg_currencySymbol);
+                    if (index < 0) {
+                        cfg_currencySymbol = "$";
+                        index = 0;
+                    }
+                    currentIndex = index;
                 }
-                currentIndex = index;
+                onActivated: cfg_currencySymbol = currentValue
             }
-            onActivated: cfg_currencySymbol = currentValue
+
+            QQC2.Label {
+                text: i18nd("plasma_applet_local.ccusage.daily", "Only the label changes; amounts are not converted.")
+                font: Kirigami.Theme.smallFont
+                opacity: 0.7
+            }
         }
     }
 }

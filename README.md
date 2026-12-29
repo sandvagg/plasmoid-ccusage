@@ -23,8 +23,10 @@ does the parsing and pricing, the widget only displays the numbers.
   with the cache read and prompt totals, and adds it to the panel tooltip.
 - The popup plots a per-day timeline: the rolling last 7 days for Day, the
   calendar week for Week and the calendar month for Month. It is switchable
-  between tokens, cost and cache hit; missing days are zero-filled and future
-  days are dimmed.
+  between tokens, cost and cache hit percentage; missing days are zero-filled
+  and future days are dimmed.
+- Dates, numbers, percentages and costs follow the system locale; the currency
+  symbol is selectable ($, €, ₽) and the UI is translated into ru, de, es, fr.
 - Works offline: ccusage runs with `-O` and the widget makes no network requests.
 - Configurable refresh interval (30 seconds by default). Opening the popup,
   clicking the widget and the refresh button fetch immediately.
@@ -49,12 +51,12 @@ ccusage --version
 
 ### From a release
 
-Download `plasmoid-ccusage-0.10.0.tar.gz` from the
+Download `plasmoid-ccusage-0.11.0.tar.gz` from the
 [releases page](https://github.com/sandvagg/plasmoid-ccusage/releases), then:
 
 ```bash
-tar -xzf plasmoid-ccusage-0.10.0.tar.gz
-cd plasmoid-ccusage-0.10.0
+tar -xzf plasmoid-ccusage-0.11.0.tar.gz
+cd plasmoid-ccusage-0.11.0
 
 sha256sum -c checksums.sha256
 ./install.sh --test
@@ -107,7 +109,8 @@ Each period maps to one ccusage command (`daily`, `weekly` or `monthly` with
 `--last 1`), so switching costs one process launch. The timeline uses
 `ccusage daily --last 7` for Day and Week and `--last 31` for Month, and is
 fetched only when the popup opens, so the panel timer stays cheap. Its cache
-hit mode uses a fixed 0–100% scale; days without prompt tokens have no bar.
+hit mode uses a fixed 0–100% scale; days without prompt tokens show a dash at
+the baseline.
 
 At startup the widget runs `ccusage --version`. A missing or unrunnable command
 is reported in the popup and the tooltip; a version older than 20.0.0 produces a
